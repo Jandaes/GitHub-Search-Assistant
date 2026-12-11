@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.11.0
+// @version      1.12.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.12.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2581,6 +2581,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.12.0',
+    date: '2026-12-12',
+    highlights: [
+      '记住上次搜索类型：下次打开面板自动回到你上次用的类型（仓库/代码/Issues…），不用每次重选。',
+      'Ctrl/⌘ + Enter 新标签打开搜索：在当前页按快捷键即可把结果在新标签打开，不离开当前页面。',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-12',
     highlights: [
@@ -2819,6 +2827,10 @@ function mountAssistant(options) {
   options = options || {};
   const states = new Map(); // typeId -> state
   let activeTypeId = options.defaultType || 'repositories';
+  try {
+    const savedType = window.localStorage.getItem('ghsa:lastType');
+    if (savedType && SEARCH_TYPE_MAP[savedType]) activeTypeId = savedType;
+  } catch (e) { /* ignore */ }
   let overlayEl = null;
   let modalEl = null;
   let bodyEl = null;
@@ -3215,7 +3227,7 @@ function mountAssistant(options) {
       }, ['存为预设']),
       h('button', { class: 'ghsa-btn ghsa-btn-ghost', onclick: () => resetCurrent() }, ['重置']),
       h('button', { class: 'ghsa-btn', onclick: () => close() }, ['取消']),
-      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: () => doSearch() }, [svg('search'), '搜索']),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 在新标签打开）', onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)) }, [svg('search'), '搜索']),
     ]);
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
@@ -3276,6 +3288,7 @@ function mountAssistant(options) {
   function setType(id) {
     if (!SEARCH_TYPE_MAP[id]) return;
     activeTypeId = id;
+    try { window.localStorage.setItem('ghsa:lastType', id); } catch (e) { /* ignore */ }
     overlayEl.querySelectorAll('.ghsa-tab').forEach((b) => {
       const on = b.getAttribute('data-type') === id;
       b.classList.toggle('active', on);
@@ -3597,7 +3610,7 @@ function mountAssistant(options) {
       else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
       row._rbApi.rerender();
     });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
     rowEl.appendChild(input);
 
     const mode = h('select', { class: 'ghsa-select', style: 'width:78px;flex:0 0 auto' });
@@ -4073,11 +4086,15 @@ function mountAssistant(options) {
     renderBody(); updatePreview();
   }
 
-  function doSearch() {
+  function doSearch(newTab) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
     try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort);
+    if (newTab) {
+      try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
+      return;
+    }
     try { window.location.assign(url); } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
 

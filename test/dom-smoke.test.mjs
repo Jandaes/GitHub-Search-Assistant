@@ -853,3 +853,33 @@ test('field filter narrows visible rules and can be cleared', () => {
   shadow.querySelector('.ghsa-field-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelectorAll('.ghsa-field').length, before, 'cleared restores all rules');
 });
+
+test('remembers the last used search type', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:lastType', 'issues');
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const active = shadow.querySelector('.ghsa-tab.active');
+  assert.equal(active.getAttribute('data-type'), 'issues', 'restored last type');
+  // switching persists
+  const codeTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'code');
+  codeTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(window.localStorage.getItem('ghsa:lastType'), 'code');
+});
+
+test('Ctrl/Cmd+Enter opens the search in a new tab', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  let opened = null;
+  window.open = (u) => { opened = u; return null; };
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  kw.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+  assert.ok(opened, 'window.open called');
+  assert.match(opened, /q=cats/);
+  assert.match(opened, /type=repositories/);
+});

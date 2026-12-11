@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.12.0',
+    date: '2026-12-12',
+    highlights: [
+      '记住上次搜索类型：下次打开面板自动回到你上次用的类型（仓库/代码/Issues…），不用每次重选。',
+      'Ctrl/⌘ + Enter 新标签打开搜索：在当前页按快捷键即可把结果在新标签打开，不离开当前页面。',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-12',
     highlights: [

@@ -91,6 +91,10 @@ export function mountAssistant(options) {
   options = options || {};
   const states = new Map(); // typeId -> state
   let activeTypeId = options.defaultType || 'repositories';
+  try {
+    const savedType = window.localStorage.getItem('ghsa:lastType');
+    if (savedType && SEARCH_TYPE_MAP[savedType]) activeTypeId = savedType;
+  } catch (e) { /* ignore */ }
   let overlayEl = null;
   let modalEl = null;
   let bodyEl = null;
@@ -487,7 +491,7 @@ export function mountAssistant(options) {
       }, ['存为预设']),
       h('button', { class: 'ghsa-btn ghsa-btn-ghost', onclick: () => resetCurrent() }, ['重置']),
       h('button', { class: 'ghsa-btn', onclick: () => close() }, ['取消']),
-      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: () => doSearch() }, [svg('search'), '搜索']),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 在新标签打开）', onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)) }, [svg('search'), '搜索']),
     ]);
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
@@ -548,6 +552,7 @@ export function mountAssistant(options) {
   function setType(id) {
     if (!SEARCH_TYPE_MAP[id]) return;
     activeTypeId = id;
+    try { window.localStorage.setItem('ghsa:lastType', id); } catch (e) { /* ignore */ }
     overlayEl.querySelectorAll('.ghsa-tab').forEach((b) => {
       const on = b.getAttribute('data-type') === id;
       b.classList.toggle('active', on);
@@ -869,7 +874,7 @@ export function mountAssistant(options) {
       else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
       row._rbApi.rerender();
     });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
     rowEl.appendChild(input);
 
     const mode = h('select', { class: 'ghsa-select', style: 'width:78px;flex:0 0 auto' });
@@ -1345,11 +1350,15 @@ export function mountAssistant(options) {
     renderBody(); updatePreview();
   }
 
-  function doSearch() {
+  function doSearch(newTab) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
     try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort);
+    if (newTab) {
+      try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
+      return;
+    }
     try { window.location.assign(url); } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
 
