@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.9.0',
+    date: '2026-12-11',
+    highlights: [
+      '手改框新增自动补全：输入 `rep` / `language:py` 等会弹出建议，↑↓ 选择、Tab/Enter 选中、Esc 关闭；支持限定符名称与语言/License 值。',
+      'README 新增「常用示例」库（14 条场景化查询，可直接粘贴到手改框）。',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-11',
     highlights: [

@@ -300,6 +300,16 @@ select.ghsa-connector { appearance: none; }
 .ghsa-dark .ghsa-hl-bool { color: #d2a8ff; }
 .ghsa-dark .ghsa-hl-quote { color: #7ee787; }
 .ghsa-dark .ghsa-hl-op { color: #ffa657; }
+.ghsa-ac {
+  margin-top: 4px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: var(--bg); max-height: 150px; overflow: auto; box-shadow: var(--shadow);
+}
+.ghsa-ac-item {
+  display: block; width: 100%; text-align: left; font: 12px var(--mono);
+  padding: 6px 10px; border: 0; background: transparent; color: var(--fg); cursor: pointer;
+}
+.ghsa-ac-item.active, .ghsa-ac-item:hover { background: var(--accent-soft); color: var(--accent); }
+
 .ghsa-raw-caption { margin-top: 6px; font-size: 11px; color: var(--fg-faint); }
 .ghsa-raw-highlight {
   margin: 4px 0 0; padding: 8px 10px; border: 1px dashed var(--border);

@@ -98,6 +98,10 @@ export function mountAssistant(options) {
   let rawWrapEl = null;
   let rawEl = null;
   let rawHighlightEl = null;
+  let autocompleteEl = null;
+  let acItems = [];
+  let acActive = 0;
+  let acToken = null;
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
@@ -380,6 +384,7 @@ export function mountAssistant(options) {
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
+      (autocompleteEl = h('div', { class: 'ghsa-ac', style: 'display:none', role: 'listbox', 'aria-label': '补全建议' })),
       h('div', { class: 'ghsa-raw-caption', text: '语法高亮预览（只读）' }),
       (rawHighlightEl = h('pre', { class: 'ghsa-raw-highlight', 'aria-hidden': 'true' })),
     ]);
@@ -389,7 +394,10 @@ export function mountAssistant(options) {
       s.rawOpen = true; // editing implies the raw editor is active
       updatePreview();
       updateRawHighlight();
+      updateAutocomplete();
     });
+    rawEl.addEventListener('keydown', onRawKeydown);
+    rawEl.addEventListener('blur', () => { setTimeout(hideAutocomplete, 120); });
 
     // A real hyperlink to the official GitHub search-syntax documentation.
     const docsLink = h('a', {
@@ -592,6 +600,75 @@ export function mountAssistant(options) {
     rawHighlightEl.innerHTML = (typeof highlightQuery === 'function') ? highlightQuery(rawEl.value) : '';
   }
 
+  function acContext() {
+    return {
+      qualifiers: (typeof collectQualifiers === 'function') ? collectQualifiers(SEARCH_TYPES) : [],
+      languages: (typeof LANGUAGES !== 'undefined') ? LANGUAGES : [],
+      licenses: (typeof LICENSE_KEYWORDS !== 'undefined') ? LICENSE_KEYWORDS : [],
+    };
+  }
+
+  function hideAutocomplete() {
+    if (autocompleteEl) autocompleteEl.style.display = 'none';
+    acItems = [];
+    acActive = 0;
+  }
+
+  function updateAutocomplete() {
+    if (!autocompleteEl || !rawEl) return;
+    if (!state().rawOpen) return hideAutocomplete();
+    const tok = (typeof getTokenAt === 'function') ? getTokenAt(rawEl.value, rawEl.selectionStart) : null;
+    if (!tok || !tok.token) return hideAutocomplete();
+    const items = (typeof getSuggestions === 'function') ? getSuggestions(tok.token, acContext()) : [];
+    if (!items.length) return hideAutocomplete();
+    acItems = items;
+    acActive = 0;
+    acToken = tok;
+    autocompleteEl.innerHTML = '';
+    items.forEach((item, i) => {
+      const btn = h('button', {
+        class: 'ghsa-ac-item' + (i === acActive ? ' active' : ''),
+        type: 'button', role: 'option', text: item,
+      });
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', (e) => { e.preventDefault(); applySuggestion(item); });
+      autocompleteEl.appendChild(btn);
+    });
+    autocompleteEl.style.display = 'block';
+  }
+
+  function paintAutocomplete() {
+    if (!autocompleteEl) return;
+    Array.prototype.forEach.call(autocompleteEl.children, (el, i) => {
+      el.classList.toggle('active', i === acActive);
+    });
+  }
+
+  function applySuggestion(item) {
+    if (!rawEl || !acToken) return;
+    const val = rawEl.value;
+    rawEl.value = val.slice(0, acToken.start) + item + val.slice(acToken.end);
+    const caret = acToken.start + item.length;
+    try { rawEl.setSelectionRange(caret, caret); } catch (e) { /* ignore */ }
+    hideAutocomplete();
+    const st = state();
+    st.manual = rawEl.value;
+    st.rawOpen = true;
+    updatePreview();
+    updateRawHighlight();
+  }
+
+  function onRawKeydown(e) {
+    if (!autocompleteEl || autocompleteEl.style.display === 'none') return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); acActive = (acActive + 1) % acItems.length; paintAutocomplete(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); acActive = (acActive - 1 + acItems.length) % acItems.length; paintAutocomplete(); return; }
+    if (e.key === 'Tab' || e.key === 'Enter') {
+      if (acItems.length) { e.preventDefault(); applySuggestion(acItems[acActive]); }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); hideAutocomplete(); }
+  }
+
   function toggleRaw() {
     const st = state();
     const show = !st.rawOpen;
@@ -602,6 +679,7 @@ export function mountAssistant(options) {
       updateRawHighlight();
       rawEl.focus();
     } else {
+      hideAutocomplete();
       try { rawEl.blur(); } catch (e) {}
     }
   }

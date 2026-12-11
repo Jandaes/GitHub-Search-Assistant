@@ -19,7 +19,7 @@ export const LANGUAGES = [
 
 // GitHub license search keywords (SPDX-ish). The field is a free-text combo so
 // anything not in this suggestion list can still be typed.
-const LICENSE_KEYWORDS = [
+export const LICENSE_KEYWORDS = [
   'mit', 'apache-2.0', 'gpl-3.0', 'gpl-2.0', 'lgpl-3.0', 'lgpl-2.1', 'agpl-3.0',
   'mpl-2.0', 'bsd-3-clause', 'bsd-2-clause', 'bsd-3-clause-clear', 'isc', 'unlicense',
   'cc0-1.0', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc-by-3.0', 'cc-by-sa-3.0', 'epl-2.0',

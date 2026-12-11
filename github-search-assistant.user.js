@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.8.0
+// @version      1.9.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -331,6 +331,16 @@ select.ghsa-connector { appearance: none; }
 .ghsa-dark .ghsa-hl-bool { color: #d2a8ff; }
 .ghsa-dark .ghsa-hl-quote { color: #7ee787; }
 .ghsa-dark .ghsa-hl-op { color: #ffa657; }
+.ghsa-ac {
+  margin-top: 4px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: var(--bg); max-height: 150px; overflow: auto; box-shadow: var(--shadow);
+}
+.ghsa-ac-item {
+  display: block; width: 100%; text-align: left; font: 12px var(--mono);
+  padding: 6px 10px; border: 0; background: transparent; color: var(--fg); cursor: pointer;
+}
+.ghsa-ac-item.active, .ghsa-ac-item:hover { background: var(--accent-soft); color: var(--accent); }
+
 .ghsa-raw-caption { margin-top: 6px; font-size: 11px; color: var(--fg-faint); }
 .ghsa-raw-highlight {
   margin: 4px 0 0; padding: 8px 10px; border: 1px dashed var(--border);
@@ -2483,6 +2493,75 @@ function highlightQuery(text) {
   }).join('');
 }
 
+// ================= src/autocomplete.js =================
+// ===== autocomplete.js =====
+// Suggest qualifier names and common values for the raw query editor.
+// Pure functions: no DOM, easy to unit-test.
+
+/** Return the whitespace-delimited token that contains the caret. */
+function getTokenAt(text, caret) {
+  const s = String(text || '');
+  let i = caret == null ? s.length : Math.max(0, Math.min(caret, s.length));
+  let start = i;
+  while (start > 0 && !/\s/.test(s.charAt(start - 1))) start -= 1;
+  let end = i;
+  while (end < s.length && !/\s/.test(s.charAt(end))) end += 1;
+  return { start, end, token: s.slice(start, end) };
+}
+
+/**
+ * Suggestions for a token. ctx = { qualifiers: string[], languages: string[], licenses: string[] }.
+ * Returns full replacement tokens (including the leading '-' when negated).
+ */
+function getSuggestions(token, ctx) {
+  ctx = ctx || {};
+  const t = String(token || '');
+  if (!t) return [];
+  const neg = t.charAt(0) === '-';
+  const body = neg ? t.slice(1) : t;
+  const m = body.match(/^([A-Za-z][A-Za-z-]*):(.*)$/);
+
+  if (!m) {
+    const prefix = body.toLowerCase();
+    return (ctx.qualifiers || [])
+      .filter((n) => String(n).toLowerCase().indexOf(prefix) === 0)
+      .slice(0, 8)
+      .map((n) => (neg ? '-' : '') + n + ':');
+  }
+
+  const name = m[1];
+  const value = m[2];
+  const lower = value.toLowerCase();
+  let pool = [];
+  if (name === 'language') pool = ctx.languages || [];
+  else if (name === 'license') pool = ctx.licenses || [];
+  else return [];
+
+  return pool
+    .filter((v) => String(v).toLowerCase().indexOf(lower) === 0)
+    .slice(0, 8)
+    .map((v) => (neg ? '-' : '') + name + ':' + v);
+}
+
+/** Unique qualifier names across all search types (for name suggestions). */
+function collectQualifiers(types) {
+  const seen = {};
+  const out = [];
+  (types || []).forEach((t) => {
+    (t.groups || []).forEach((g) => {
+      (g.items || []).forEach((it) => {
+        const q = it.qualifier;
+        if (!q) return;
+        const list = Array.isArray(q) ? q : [q];
+        list.forEach((name) => {
+          if (!seen[name]) { seen[name] = 1; out.push(name); }
+        });
+      });
+    });
+  });
+  return out.sort();
+}
+
 // ================= src/changelog.js =================
 // ===== changelog.js =====
 // Version history used by the "what's new" dialog. Keep newest first.
@@ -2490,6 +2569,14 @@ function highlightQuery(text) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.9.0',
+    date: '2026-12-11',
+    highlights: [
+      '手改框新增自动补全：输入 `rep` / `language:py` 等会弹出建议，↑↓ 选择、Tab/Enter 选中、Esc 关闭；支持限定符名称与语言/License 值。',
+      'README 新增「常用示例」库（14 条场景化查询，可直接粘贴到手改框）。',
+    ],
+  },
   {
     version: '1.8.0',
     date: '2026-12-11',
@@ -2712,6 +2799,10 @@ function mountAssistant(options) {
   let rawWrapEl = null;
   let rawEl = null;
   let rawHighlightEl = null;
+  let autocompleteEl = null;
+  let acItems = [];
+  let acActive = 0;
+  let acToken = null;
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
@@ -2994,6 +3085,7 @@ function mountAssistant(options) {
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
+      (autocompleteEl = h('div', { class: 'ghsa-ac', style: 'display:none', role: 'listbox', 'aria-label': '补全建议' })),
       h('div', { class: 'ghsa-raw-caption', text: '语法高亮预览（只读）' }),
       (rawHighlightEl = h('pre', { class: 'ghsa-raw-highlight', 'aria-hidden': 'true' })),
     ]);
@@ -3003,7 +3095,10 @@ function mountAssistant(options) {
       s.rawOpen = true; // editing implies the raw editor is active
       updatePreview();
       updateRawHighlight();
+      updateAutocomplete();
     });
+    rawEl.addEventListener('keydown', onRawKeydown);
+    rawEl.addEventListener('blur', () => { setTimeout(hideAutocomplete, 120); });
 
     // A real hyperlink to the official GitHub search-syntax documentation.
     const docsLink = h('a', {
@@ -3206,6 +3301,75 @@ function mountAssistant(options) {
     rawHighlightEl.innerHTML = (typeof highlightQuery === 'function') ? highlightQuery(rawEl.value) : '';
   }
 
+  function acContext() {
+    return {
+      qualifiers: (typeof collectQualifiers === 'function') ? collectQualifiers(SEARCH_TYPES) : [],
+      languages: (typeof LANGUAGES !== 'undefined') ? LANGUAGES : [],
+      licenses: (typeof LICENSE_KEYWORDS !== 'undefined') ? LICENSE_KEYWORDS : [],
+    };
+  }
+
+  function hideAutocomplete() {
+    if (autocompleteEl) autocompleteEl.style.display = 'none';
+    acItems = [];
+    acActive = 0;
+  }
+
+  function updateAutocomplete() {
+    if (!autocompleteEl || !rawEl) return;
+    if (!state().rawOpen) return hideAutocomplete();
+    const tok = (typeof getTokenAt === 'function') ? getTokenAt(rawEl.value, rawEl.selectionStart) : null;
+    if (!tok || !tok.token) return hideAutocomplete();
+    const items = (typeof getSuggestions === 'function') ? getSuggestions(tok.token, acContext()) : [];
+    if (!items.length) return hideAutocomplete();
+    acItems = items;
+    acActive = 0;
+    acToken = tok;
+    autocompleteEl.innerHTML = '';
+    items.forEach((item, i) => {
+      const btn = h('button', {
+        class: 'ghsa-ac-item' + (i === acActive ? ' active' : ''),
+        type: 'button', role: 'option', text: item,
+      });
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', (e) => { e.preventDefault(); applySuggestion(item); });
+      autocompleteEl.appendChild(btn);
+    });
+    autocompleteEl.style.display = 'block';
+  }
+
+  function paintAutocomplete() {
+    if (!autocompleteEl) return;
+    Array.prototype.forEach.call(autocompleteEl.children, (el, i) => {
+      el.classList.toggle('active', i === acActive);
+    });
+  }
+
+  function applySuggestion(item) {
+    if (!rawEl || !acToken) return;
+    const val = rawEl.value;
+    rawEl.value = val.slice(0, acToken.start) + item + val.slice(acToken.end);
+    const caret = acToken.start + item.length;
+    try { rawEl.setSelectionRange(caret, caret); } catch (e) { /* ignore */ }
+    hideAutocomplete();
+    const st = state();
+    st.manual = rawEl.value;
+    st.rawOpen = true;
+    updatePreview();
+    updateRawHighlight();
+  }
+
+  function onRawKeydown(e) {
+    if (!autocompleteEl || autocompleteEl.style.display === 'none') return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); acActive = (acActive + 1) % acItems.length; paintAutocomplete(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); acActive = (acActive - 1 + acItems.length) % acItems.length; paintAutocomplete(); return; }
+    if (e.key === 'Tab' || e.key === 'Enter') {
+      if (acItems.length) { e.preventDefault(); applySuggestion(acItems[acActive]); }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); hideAutocomplete(); }
+  }
+
   function toggleRaw() {
     const st = state();
     const show = !st.rawOpen;
@@ -3216,6 +3380,7 @@ function mountAssistant(options) {
       updateRawHighlight();
       rawEl.focus();
     } else {
+      hideAutocomplete();
       try { rawEl.blur(); } catch (e) {}
     }
   }

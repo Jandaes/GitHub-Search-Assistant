@@ -34,6 +34,7 @@
 - **历史筛选 / 展开**：历史可按类型筛选，超过 12 条可「更多 / 收起」。
 - **查询复杂度提示**：超长或条件过多时给出提示，避免被 GitHub 截断。
 - **手改语法高亮**：手改框下方只读分色预览（限定符/布尔/否定/引号/比较符）。
+- **手改自动补全**：输入限定符或值前缀弹出建议，↑↓ 选择、Tab/Enter 选中。
 - **无障碍**：打开面板时背景页面 `inert`，关闭恢复。
 - **快捷入口**：点击头部搜索框、按 `/` 键，或右下角悬浮按钮均可打开。
 
@@ -143,6 +144,27 @@ git tag v$(node -p "require('./package.json').version") && git push origin main 
 - GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）在 **push tag `v*.*.*`** 时运行：安装依赖 → 构建 → 语法检查 → 测试 → 生成 Release 并附上 `.user.js`。
 - Greasy Fork 脚本：https://greasyfork.org/zh-CN/scripts/607419
 - 只要 `@version` 递增，两边的用户都会在下次检查时更新；版本不变则不会触发更新。
+
+## 📚 常用示例（可直接粘到手改框）
+
+| 场景 | 查询语句 |
+|---|---|
+| 热门 Python 仓库 | `language:Python stars:>1000` |
+| 最近一年活跃的 React 仓库 | `react stars:>100 pushed:>2025-01-01` |
+| 待我审的 PR | `is:pr review-requested:@me` |
+| 我提的 issue | `is:issue author:@me` |
+| 好上手的 issue | `is:issue is:open label:"good first issue"` |
+| 无人认领的 bug | `is:issue is:open label:bug no:assignee` |
+| 已合并的 PR | `is:pr is:merged` |
+| 关闭但未合并的 PR | `is:pr is:closed is:unmerged` |
+| 某组织的 Next.js 项目 | `org:vercel topic:nextjs` |
+| 在 React 仓库里找 useEffect | `repo:facebook/react "useEffect" language:JavaScript` |
+| 按文件名找配置 | `filename:*.config.js language:JavaScript` |
+| 高星新项目 | `created:>2026-01-01 stars:>500` |
+| 已回答的讨论 | `is:discussion answered` |
+| 高影响力用户 | `octocat followers:>1000` |
+
+> 也可以直接用面板点选：顶部「快速」栏的示例、日期/数值快捷、可视化正则编辑器都能生成这些语句。
 
 ## 🖼️ 本地预览（无需安装）
 

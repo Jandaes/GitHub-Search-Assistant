@@ -770,3 +770,35 @@ test('opening the modal makes the page background inert and closing restores it'
   assert.equal(header.hasAttribute('aria-hidden'), false, 'aria-hidden restored');
   assert.equal(main.hasAttribute('inert'), false, 'main restored');
 });
+
+test('raw editor autocompletes qualifier names and values', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const rawToggle = [...shadow.querySelectorAll('.ghsa-toggle-raw')].find((b) => b.textContent === '手改');
+  rawToggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const raw = shadow.querySelector('.ghsa-raw');
+  raw.focus();
+
+  raw.value = 'language:py';
+  raw.setSelectionRange(11, 11);
+  raw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  let items = [...shadow.querySelectorAll('.ghsa-ac-item')].map((b) => b.textContent);
+  assert.ok(items.includes('language:Python'), 'language value suggested');
+  raw.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  assert.equal(raw.value, 'language:Python');
+
+  raw.value = 'rep';
+  raw.setSelectionRange(3, 3);
+  raw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  items = [...shadow.querySelectorAll('.ghsa-ac-item')].map((b) => b.textContent);
+  assert.ok(items.includes('repo:'), 'qualifier name suggested');
+  raw.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+  assert.equal(raw.value, 'repo:');
+
+  raw.value = 'zzzz';
+  raw.setSelectionRange(4, 4);
+  raw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(shadow.querySelector('.ghsa-ac').style.display, 'none', 'no suggestions -> hidden');
+});
