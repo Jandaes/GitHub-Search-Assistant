@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.7.0
+// @version      1.8.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -322,6 +322,22 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-preview-code .ph { color: var(--fg-faint); font-style: italic; }
 .ghsa-preview-code .tok { color: var(--accent); }
+.ghsa-hl-key { color: var(--accent); }
+.ghsa-hl-val { color: var(--fg); }
+.ghsa-hl-bool { color: #8250df; font-weight: 600; }
+.ghsa-hl-neg { color: var(--danger); }
+.ghsa-hl-quote { color: #0a7d4d; }
+.ghsa-hl-op { color: #bc4c00; }
+.ghsa-dark .ghsa-hl-bool { color: #d2a8ff; }
+.ghsa-dark .ghsa-hl-quote { color: #7ee787; }
+.ghsa-dark .ghsa-hl-op { color: #ffa657; }
+.ghsa-raw-caption { margin-top: 6px; font-size: 11px; color: var(--fg-faint); }
+.ghsa-raw-highlight {
+  margin: 4px 0 0; padding: 8px 10px; border: 1px dashed var(--border);
+  border-radius: var(--radius-xs); background: var(--bg-subtle);
+  font: 12.5px var(--mono); white-space: pre-wrap; word-break: break-word;
+  max-height: 120px; overflow: auto; color: var(--fg);
+}
 .ghsa-toggle-raw { font-size: 11px; color: var(--fg-muted); cursor: pointer; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 4px 7px; }
 .ghsa-raw-wrap { display: none; }
 .ghsa-raw-wrap.show { display: block; }
@@ -2423,6 +2439,50 @@ function findQueryWarnings(query) {
   return out;
 }
 
+// ================= src/highlight.js =================
+// ===== highlight.js =====
+// Tokenize a GitHub search query into safe HTML for syntax highlighting.
+// Pure function: escapes all user text, never injects it as markup.
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function span(cls, text) {
+  return '<span class="ghsa-hl-' + cls + '">' + escapeHtml(text) + '</span>';
+}
+
+function highlightQuery(text) {
+  const src = String(text || '');
+  if (!src) return '';
+  // whitespace | key:"quoted value" | key:value | "quoted value" | bare token (may start with -)
+  const re = /(\s+|[A-Za-z][A-Za-z-]*:"[^"]*"|[A-Za-z][A-Za-z-]*:\S+|"[^"]*"|-?[^\s]+)/g;
+  const parts = src.match(re) || [];
+  return parts.map((tok) => {
+    if (/^\s+$/.test(tok)) return escapeHtml(tok);
+    let neg = '';
+    let t = tok;
+    if (t.charAt(0) === '-') { neg = span('neg', '-'); t = t.slice(1); }
+
+    if (/^"[^"]*"$/.test(t)) return neg + span('quote', t);
+    if (t === 'AND' || t === 'OR' || t === 'NOT') return neg + span('bool', t);
+
+    const m = t.match(/^([A-Za-z][A-Za-z-]*):([\s\S]*)$/);
+    if (m) {
+      const name = m[1];
+      const rawVal = m[2];
+      if (/^"[^"]*"$/.test(rawVal)) return neg + span('key', name + ':') + span('quote', rawVal);
+      const vm = rawVal.match(/^(>=|<=|>|<|=|\.\.)?([\s\S]*)$/);
+      const op = vm[1] || '';
+      const val = vm[2] || '';
+      return neg + span('key', name + ':') + (op ? span('op', op) : '') + (val ? span('val', val) : '');
+    }
+
+    if (/^(>=|<=|>|<|=|\.\.)$/.test(t)) return neg + span('op', t);
+    return neg + escapeHtml(t);
+  }).join('');
+}
+
 // ================= src/changelog.js =================
 // ===== changelog.js =====
 // Version history used by the "what's new" dialog. Keep newest first.
@@ -2430,6 +2490,14 @@ function findQueryWarnings(query) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.8.0',
+    date: '2026-12-11',
+    highlights: [
+      '手改语法高亮：手改框下方新增只读高亮预览（限定符、AND/OR/NOT、否定、引号、比较符分色），顶部查询预览也升级为细粒度高亮。',
+      '无障碍改进：打开面板时背景页面自动 inert / aria-hidden，关闭后恢复，键盘与读屏焦点不会跑到背景。',
+    ],
+  },
   {
     version: '1.7.0',
     date: '2026-12-11',
@@ -2643,6 +2711,7 @@ function mountAssistant(options) {
   let previewCodeEl = null;
   let rawWrapEl = null;
   let rawEl = null;
+  let rawHighlightEl = null;
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
@@ -2925,12 +2994,15 @@ function mountAssistant(options) {
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
+      h('div', { class: 'ghsa-raw-caption', text: '语法高亮预览（只读）' }),
+      (rawHighlightEl = h('pre', { class: 'ghsa-raw-highlight', 'aria-hidden': 'true' })),
     ]);
     rawEl.addEventListener('input', () => {
       const s = state();
       s.manual = rawEl.value;
       s.rawOpen = true; // editing implies the raw editor is active
       updatePreview();
+      updateRawHighlight();
     });
 
     // A real hyperlink to the official GitHub search-syntax documentation.
@@ -3058,6 +3130,7 @@ function mountAssistant(options) {
     }
     if (rawEl && shadow.activeElement !== rawEl) {
       rawEl.value = (st.manual == null) ? q : st.manual;
+      updateRawHighlight();
     }
     if (countEl) {
       const n = countActive(st);
@@ -3128,13 +3201,9 @@ function mountAssistant(options) {
     }, ['移除']));
   }
 
-  function highlightQuery(q) {
-    return q.split(/(\s+)/).map((tok) => {
-      if (/^\s+$/.test(tok)) return tok;
-      if (tok === 'AND' || tok === 'OR' || tok === 'NOT') return '<span class="tok">' + safeText(tok) + '</span>';
-      if (/[:]/.test(tok) || /^\/.*\/$/.test(tok)) return '<span class="tok">' + safeText(tok) + '</span>';
-      return safeText(tok);
-    }).join('');
+  function updateRawHighlight() {
+    if (!rawHighlightEl || !rawEl) return;
+    rawHighlightEl.innerHTML = (typeof highlightQuery === 'function') ? highlightQuery(rawEl.value) : '';
   }
 
   function toggleRaw() {
@@ -3144,6 +3213,7 @@ function mountAssistant(options) {
     rawWrapEl.classList.toggle('show', show);
     if (show) {
       if (st.manual == null) rawEl.value = buildQuery(typeDef(), st);
+      updateRawHighlight();
       rawEl.focus();
     } else {
       try { rawEl.blur(); } catch (e) {}
@@ -3763,8 +3833,10 @@ function mountAssistant(options) {
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
     openFlag = true;
+    setPageInert(true);
     launcherEl.classList.add('ghsa-hidden');
     if (rawEl && st.manual != null) rawEl.value = st.manual;
+    updateRawHighlight();
     updatePreview();
     if (opts.query) flashRestored();
     renderHistory();
@@ -4026,10 +4098,30 @@ function mountAssistant(options) {
     return res;
   }
 
+  function setPageInert(on) {
+    if (!document.body) return;
+    const children = Array.prototype.slice.call(document.body.children);
+    children.forEach((el) => {
+      if (el === host) return;
+      if (on) {
+        if (!el.hasAttribute('data-ghsa-inert')) {
+          el.setAttribute('data-ghsa-inert', '1');
+          el.setAttribute('inert', '');
+          el.setAttribute('aria-hidden', 'true');
+        }
+      } else if (el.hasAttribute('data-ghsa-inert')) {
+        el.removeAttribute('inert');
+        el.removeAttribute('data-ghsa-inert');
+        el.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
     openFlag = false;
+    setPageInert(false);
     launcherEl.classList.remove('ghsa-hidden');
     if (returnFocus && returnFocus.focus) { try { returnFocus.focus(); } catch (e) {} }
   }
@@ -4070,6 +4162,7 @@ function mountAssistant(options) {
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);
+      setPageInert(false);
       if (host.parentNode) host.parentNode.removeChild(host);
     },
   };

@@ -732,3 +732,41 @@ test('long query shows a non-blocking hint', () => {
   assert.match(bar.textContent, /较长/);
   assert.ok(bar.querySelector('.ghsa-conflict-item.info'), 'shown as an info hint, not an error');
 });
+
+test('raw editor shows a syntax-highlighted preview without changing the input', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const rawToggle = [...shadow.querySelectorAll('.ghsa-toggle-raw')].find((b) => b.textContent === '手改');
+  rawToggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const raw = shadow.querySelector('.ghsa-raw');
+  raw.value = 'repo:a/b stars:>10 AND "machine learning" -language:go';
+  raw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const hl = shadow.querySelector('.ghsa-raw-highlight');
+  assert.ok(hl, 'highlight preview exists');
+  assert.match(hl.innerHTML, /ghsa-hl-key/);
+  assert.match(hl.innerHTML, /ghsa-hl-bool/);
+  assert.match(hl.innerHTML, /ghsa-hl-neg/);
+  assert.match(hl.textContent, /machine learning/);
+  assert.equal(raw.value, 'repo:a/b stars:>10 AND "machine learning" -language:go', 'textarea value unchanged');
+});
+
+test('opening the modal makes the page background inert and closing restores it', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const header = window.document.querySelector('header');
+  const main = window.document.querySelector('main');
+  const host = window.document.getElementById('ghsa-host');
+  assert.equal(header.hasAttribute('inert'), false, 'background not inert initially');
+  openViaHeader(window);
+  assert.equal(header.getAttribute('inert'), '', 'header inert while open');
+  assert.equal(header.getAttribute('aria-hidden'), 'true');
+  assert.equal(main.getAttribute('inert'), '', 'main inert while open');
+  assert.equal(host.hasAttribute('inert'), false, 'modal host stays interactive');
+  window.__GHSA__.close();
+  assert.equal(header.hasAttribute('inert'), false, 'header restored');
+  assert.equal(header.hasAttribute('aria-hidden'), false, 'aria-hidden restored');
+  assert.equal(main.hasAttribute('inert'), false, 'main restored');
+});

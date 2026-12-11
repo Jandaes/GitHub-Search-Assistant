@@ -97,6 +97,7 @@ export function mountAssistant(options) {
   let previewCodeEl = null;
   let rawWrapEl = null;
   let rawEl = null;
+  let rawHighlightEl = null;
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
@@ -379,12 +380,15 @@ export function mountAssistant(options) {
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
+      h('div', { class: 'ghsa-raw-caption', text: '语法高亮预览（只读）' }),
+      (rawHighlightEl = h('pre', { class: 'ghsa-raw-highlight', 'aria-hidden': 'true' })),
     ]);
     rawEl.addEventListener('input', () => {
       const s = state();
       s.manual = rawEl.value;
       s.rawOpen = true; // editing implies the raw editor is active
       updatePreview();
+      updateRawHighlight();
     });
 
     // A real hyperlink to the official GitHub search-syntax documentation.
@@ -512,6 +516,7 @@ export function mountAssistant(options) {
     }
     if (rawEl && shadow.activeElement !== rawEl) {
       rawEl.value = (st.manual == null) ? q : st.manual;
+      updateRawHighlight();
     }
     if (countEl) {
       const n = countActive(st);
@@ -582,13 +587,9 @@ export function mountAssistant(options) {
     }, ['移除']));
   }
 
-  function highlightQuery(q) {
-    return q.split(/(\s+)/).map((tok) => {
-      if (/^\s+$/.test(tok)) return tok;
-      if (tok === 'AND' || tok === 'OR' || tok === 'NOT') return '<span class="tok">' + safeText(tok) + '</span>';
-      if (/[:]/.test(tok) || /^\/.*\/$/.test(tok)) return '<span class="tok">' + safeText(tok) + '</span>';
-      return safeText(tok);
-    }).join('');
+  function updateRawHighlight() {
+    if (!rawHighlightEl || !rawEl) return;
+    rawHighlightEl.innerHTML = (typeof highlightQuery === 'function') ? highlightQuery(rawEl.value) : '';
   }
 
   function toggleRaw() {
@@ -598,6 +599,7 @@ export function mountAssistant(options) {
     rawWrapEl.classList.toggle('show', show);
     if (show) {
       if (st.manual == null) rawEl.value = buildQuery(typeDef(), st);
+      updateRawHighlight();
       rawEl.focus();
     } else {
       try { rawEl.blur(); } catch (e) {}
@@ -1217,8 +1219,10 @@ export function mountAssistant(options) {
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
     openFlag = true;
+    setPageInert(true);
     launcherEl.classList.add('ghsa-hidden');
     if (rawEl && st.manual != null) rawEl.value = st.manual;
+    updateRawHighlight();
     updatePreview();
     if (opts.query) flashRestored();
     renderHistory();
@@ -1480,10 +1484,30 @@ export function mountAssistant(options) {
     return res;
   }
 
+  function setPageInert(on) {
+    if (!document.body) return;
+    const children = Array.prototype.slice.call(document.body.children);
+    children.forEach((el) => {
+      if (el === host) return;
+      if (on) {
+        if (!el.hasAttribute('data-ghsa-inert')) {
+          el.setAttribute('data-ghsa-inert', '1');
+          el.setAttribute('inert', '');
+          el.setAttribute('aria-hidden', 'true');
+        }
+      } else if (el.hasAttribute('data-ghsa-inert')) {
+        el.removeAttribute('inert');
+        el.removeAttribute('data-ghsa-inert');
+        el.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
     openFlag = false;
+    setPageInert(false);
     launcherEl.classList.remove('ghsa-hidden');
     if (returnFocus && returnFocus.focus) { try { returnFocus.focus(); } catch (e) {} }
   }
@@ -1524,6 +1548,7 @@ export function mountAssistant(options) {
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);
+      setPageInert(false);
       if (host.parentNode) host.parentNode.removeChild(host);
     },
   };

@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.8.0',
+    date: '2026-12-11',
+    highlights: [
+      '手改语法高亮：手改框下方新增只读高亮预览（限定符、AND/OR/NOT、否定、引号、比较符分色），顶部查询预览也升级为细粒度高亮。',
+      '无障碍改进：打开面板时背景页面自动 inert / aria-hidden，关闭后恢复，键盘与读屏焦点不会跑到背景。',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-11',
     highlights: [

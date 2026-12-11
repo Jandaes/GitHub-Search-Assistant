@@ -291,6 +291,22 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-preview-code .ph { color: var(--fg-faint); font-style: italic; }
 .ghsa-preview-code .tok { color: var(--accent); }
+.ghsa-hl-key { color: var(--accent); }
+.ghsa-hl-val { color: var(--fg); }
+.ghsa-hl-bool { color: #8250df; font-weight: 600; }
+.ghsa-hl-neg { color: var(--danger); }
+.ghsa-hl-quote { color: #0a7d4d; }
+.ghsa-hl-op { color: #bc4c00; }
+.ghsa-dark .ghsa-hl-bool { color: #d2a8ff; }
+.ghsa-dark .ghsa-hl-quote { color: #7ee787; }
+.ghsa-dark .ghsa-hl-op { color: #ffa657; }
+.ghsa-raw-caption { margin-top: 6px; font-size: 11px; color: var(--fg-faint); }
+.ghsa-raw-highlight {
+  margin: 4px 0 0; padding: 8px 10px; border: 1px dashed var(--border);
+  border-radius: var(--radius-xs); background: var(--bg-subtle);
+  font: 12.5px var(--mono); white-space: pre-wrap; word-break: break-word;
+  max-height: 120px; overflow: auto; color: var(--fg);
+}
 .ghsa-toggle-raw { font-size: 11px; color: var(--fg-muted); cursor: pointer; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 4px 7px; }
 .ghsa-raw-wrap { display: none; }
 .ghsa-raw-wrap.show { display: block; }
