@@ -459,6 +459,23 @@ select.ghsa-connector { appearance: none; }
 .ghsa-hist-clear:hover { color: var(--danger); border-color: var(--danger); }
 .ghsa-date-quick { width: 118px; flex: 0 0 auto; }
 
+/* saved presets + numeric quick chips */
+.ghsa-hist-chip.preset { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.ghsa-hist-star.on { color: #d4a72c; }
+.ghsa-hist-name { flex: 0 1 220px; min-width: 140px; font-size: 12px; padding: 5px 8px; }
+.ghsa-hist-save {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-fg); cursor: pointer;
+}
+.ghsa-hist-save:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ghsa-num-quick { display: flex; gap: 5px; flex-wrap: wrap; }
+.ghsa-num-chip {
+  font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-subtle); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-num-chip:hover { border-color: var(--accent); color: var(--accent); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }

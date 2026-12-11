@@ -510,3 +510,51 @@ test('copy-link button and clickable condition count exist', () => {
   count.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelector('.ghsa-kw-input').value, '', 'count click clears conditions');
 });
+
+test('saving the current search as a named preset and reapplying it', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  // add a structured stars filter via the numeric quick chip
+  const metrics = [...shadow.querySelectorAll('.ghsa-group-head')].find((h) => /数据指标/.test(h.textContent));
+  metrics.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  const saveBtn = [...shadow.querySelectorAll('.ghsa-btn')].find((b) => b.textContent === '存为预设');
+  saveBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const nameInput = shadow.querySelector('.ghsa-hist-name');
+  assert.ok(nameInput, 'preset name input appears');
+  nameInput.value = '我的收藏';
+  shadow.querySelector('.ghsa-hist-save').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  const presetChip = shadow.querySelector('.ghsa-hist-chip.preset');
+  assert.ok(presetChip, 'preset chip rendered');
+  assert.match(presetChip.textContent, /我的收藏/);
+
+  // clear, then reapply the preset
+  const reset = [...shadow.querySelectorAll('.ghsa-btn')].find((b) => b.textContent === '重置');
+  reset.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, '');
+  presetChip.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, 'cats');
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
+});
+
+test('numeric quick chips fill a comparison instantly', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const heads = [...shadow.querySelectorAll('.ghsa-group-head')];
+  const metrics = heads.find((h) => /数据指标/.test(h.textContent));
+  metrics.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const chip = [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000');
+  assert.ok(chip, 'numeric quick chip exists');
+  chip.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
+});

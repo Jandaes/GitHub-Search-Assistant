@@ -98,11 +98,14 @@ export function mountAssistant(options) {
   let launcherEl = null;
   let openFlag = false;
   let histStore = null;
+  let presetStore = null;
+  let presetEditing = false;
   try {
-    if (typeof createHistoryStore === 'function' && typeof window !== 'undefined' && window.localStorage) {
-      histStore = createHistoryStore(window.localStorage);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      if (typeof createHistoryStore === 'function') histStore = createHistoryStore(window.localStorage);
+      if (typeof createPresetStore === 'function') presetStore = createPresetStore(window.localStorage);
     }
-  } catch (e) { histStore = null; }
+  } catch (e) { histStore = null; presetStore = null; }
 
   // host + shadow
   const host = document.createElement('div');
@@ -200,6 +203,14 @@ export function mountAssistant(options) {
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,
       h('div', { class: 'ghsa-spacer' }),
+      h('button', {
+        class: 'ghsa-btn ghsa-btn-ghost', title: '把当前条件保存为预设',
+        onclick: () => {
+          if (!getQuery().trim()) { focusFirstKeyword(); return; }
+          presetEditing = true;
+          renderHistory();
+        },
+      }, ['存为预设']),
       h('button', { class: 'ghsa-btn ghsa-btn-ghost', onclick: () => resetCurrent() }, ['重置']),
       h('button', { class: 'ghsa-btn', onclick: () => close() }, ['取消']),
       h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: () => doSearch() }, [svg('search'), '搜索']),
@@ -891,6 +902,21 @@ export function mountAssistant(options) {
     }
     wrap.appendChild(opSel); wrap.appendChild(v1); wrap.appendChild(sep); wrap.appendChild(v2);
     if (unit) wrap.appendChild(unit);
+
+    const QUICK_NUM = {
+      stars: [100, 1000, 10000], forks: [10, 100, 1000], followers: [100, 1000, 10000],
+      comments: [5, 10, 50], reactions: [10, 100, 1000], interactions: [10, 100, 1000],
+    };
+    if (!isDate && QUICK_NUM[it.qualifier]) {
+      const quick = h('div', { class: 'ghsa-num-quick', role: 'group', 'aria-label': '数值快捷' });
+      QUICK_NUM[it.qualifier].forEach((n) => {
+        quick.appendChild(h('button', {
+          class: 'ghsa-num-chip', type: 'button', text: '>' + n,
+          onclick: () => { cur.op = '>'; cur.v1 = String(n); cur.v2 = ''; st.quals[it.key] = cur; renderBody(); updatePreview(); },
+        }));
+      });
+      wrap.appendChild(quick);
+    }
     return wrap;
   }
 
@@ -1029,7 +1055,7 @@ export function mountAssistant(options) {
     setTimeout(() => { const b = modal.querySelector('.ghsa-btn-primary'); if (b) b.focus(); }, 0);
   }
 
-  // ---------- recent searches ----------
+  // ---------- recent searches & saved presets ----------
   function applyHistory(item) {
     if (!item || !SEARCH_TYPE_MAP[item.type]) return;
     activeTypeId = item.type;
@@ -1042,35 +1068,73 @@ export function mountAssistant(options) {
 
   function renderHistory() {
     if (!historyEl) return;
+    const presets = presetStore ? presetStore.list() : [];
     const items = histStore ? histStore.list() : [];
     historyEl.innerHTML = '';
-    if (!items.length) { historyEl.style.display = 'none'; return; }
+    if (!presets.length && !items.length && !presetEditing) { historyEl.style.display = 'none'; return; }
     historyEl.style.display = 'flex';
-    historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '最近' }));
+    historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
     const chips = h('div', { class: 'ghsa-hist-chips' });
-    items.slice(0, 12).forEach((item) => {
-      const td = SEARCH_TYPE_MAP[item.type];
-      const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
-      const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
-      chip.appendChild(svg(td ? td.icon : 'search'));
-      chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
-      chip.appendChild(h('button', {
-        class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
-        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },
-      }, [item.pinned ? '★' : '☆']));
-      chip.appendChild(h('button', {
-        class: 'ghsa-hist-del', type: 'button', title: '删除',
-        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.remove(item.key); renderHistory(); } },
-      }, ['×']));
-      chip.addEventListener('click', () => applyHistory(item));
-      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(item); } });
-      chips.appendChild(chip);
-    });
+
+    if (presetEditing) {
+      const input = h('input', { class: 'ghsa-input ghsa-hist-name', type: 'text', placeholder: '给这组条件起个名字，如“待审 PR”…' });
+      chips.appendChild(input);
+      chips.appendChild(h('button', {
+        class: 'ghsa-hist-save', type: 'button',
+        onclick: () => {
+          if (presetStore) presetStore.add({ name: (input.value || '').trim(), type: activeTypeId, query: getQuery(), sort: state().sort });
+          presetEditing = false;
+          renderHistory();
+        },
+      }, ['保存']));
+      chips.appendChild(h('button', {
+        class: 'ghsa-hist-clear', type: 'button',
+        onclick: () => { presetEditing = false; renderHistory(); },
+      }, ['取消']));
+      setTimeout(() => { try { input.focus(); } catch (e) {} }, 0);
+    } else {
+      presets.forEach((p) => {
+        const td = SEARCH_TYPE_MAP[p.type];
+        const chip = h('div', { class: 'ghsa-hist-chip preset', role: 'button', tabindex: '0', title: p.query || p.name });
+        chip.appendChild(h('span', { class: 'ghsa-hist-star on', text: '★' }));
+        chip.appendChild(svg(td ? td.icon : 'search'));
+        chip.appendChild(h('span', { class: 'ghsa-hist-label', text: p.name }));
+        chip.appendChild(h('button', {
+          class: 'ghsa-hist-del', type: 'button', title: '删除预设',
+          onclick: (e) => { e.stopPropagation(); if (presetStore) { presetStore.remove(p.id); renderHistory(); } },
+        }, ['×']));
+        chip.addEventListener('click', () => applyHistory(p));
+        chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(p); } });
+        chips.appendChild(chip);
+      });
+      items.slice(0, 12).forEach((item) => {
+        const td = SEARCH_TYPE_MAP[item.type];
+        const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
+        const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
+        chip.appendChild(svg(td ? td.icon : 'search'));
+        chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
+        chip.appendChild(h('button', {
+          class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
+          onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },
+        }, [item.pinned ? '★' : '☆']));
+        chip.appendChild(h('button', {
+          class: 'ghsa-hist-del', type: 'button', title: '删除',
+          onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.remove(item.key); renderHistory(); } },
+        }, ['×']));
+        chip.addEventListener('click', () => applyHistory(item));
+        chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(item); } });
+        chips.appendChild(chip);
+      });
+    }
+
     historyEl.appendChild(chips);
-    historyEl.appendChild(h('button', {
-      class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
-      onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
-    }, ['清空']));
+
+    if (!presetEditing && items.length) {
+      historyEl.appendChild(h('button', {
+        class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
+        onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
+      }, ['清空历史']));
+    }
   }
 
   function close() {

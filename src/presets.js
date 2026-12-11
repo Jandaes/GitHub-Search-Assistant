@@ -1,0 +1,51 @@
+// ===== presets.js =====
+// Named, user-saved searches ("presets"). Stored locally, never uploaded.
+
+const PRESET_KEY = 'ghsa:presets';
+const PRESET_MAX = 50;
+
+export function createPresetStore(storage) {
+  const store = storage || { getItem() { return null; }, setItem() {}, removeItem() {} };
+
+  function read() {
+    try {
+      const raw = store.getItem(PRESET_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((e) => e && e.name && e.type) : [];
+    } catch (e) { return []; }
+  }
+  function write(arr) {
+    try { store.setItem(PRESET_KEY, JSON.stringify(arr.slice(0, PRESET_MAX))); } catch (e) { /* ignore */ }
+  }
+  function list() {
+    return read().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+  function add(entry) {
+    if (!entry || !entry.type) return list();
+    const arr = read();
+    const name = String(entry.name || '').trim() || '未命名预设';
+    const found = arr.find((e) => e.name === name);
+    if (found) {
+      found.type = entry.type;
+      found.query = entry.query || '';
+      found.sort = entry.sort || '';
+      found.ts = entry.ts || Date.now();
+    } else {
+      arr.push({
+        id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name,
+        type: entry.type,
+        query: entry.query || '',
+        sort: entry.sort || '',
+        ts: entry.ts || Date.now(),
+      });
+    }
+    write(arr);
+    return list();
+  }
+  function remove(id) {
+    write(read().filter((e) => e.id !== id));
+    return list();
+  }
+  return { list, add, remove };
+}
