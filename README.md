@@ -95,6 +95,32 @@
 - 由 `src/query-builder.js` 的 `parseQuery()` 解析 `?q=`：能识别的限定符填入对应控件，无法识别的部分原样保留在「手改 / 追加」中，**不会丢条件**。
 - 支持引号短语 `"a b"`、正则 `/…/`、`NOT`/`-` 排除、区间 `a..b`、`>=` 等写法。
 
+## 🚀 发布与自动更新（维护者）
+
+本项目采用 **GitHub 源码为主 + Greasy Fork 分发**：
+
+- **GitHub 直装 / 自动更新**：脚本内置
+  `@updateURL` / `@downloadURL` 指向
+  `https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js`，
+  从该 raw 地址安装的用户，Tampermonkey 会自动检测并更新。
+- **Greasy Fork 用户**：Tampermonkey 向 Greasy Fork 取更新，所以每次发版需要把新文件同步到 Greasy Fork（半自动）。
+- **Tampermonkey 检查频率**：默认每 24 小时检查一次，可在「设置 → 检查更新」里改为更频繁并开启「自动更新」。
+
+### 发版步骤（一条命令 + 两步发布）
+```bash
+# 1. 在 src/changelog.js 顶部加一条本次更新说明
+# 2. 升级版本 + 构建（patch/minor/major 或指定 x.y.z）
+npm run release patch
+# 3. 提交并打 tag —— 推送 tag 会触发 GitHub Actions 自动构建/测试/生成 Release
+git add -A && git commit -m "release: v$(node -p "require('./package.json').version")"
+git tag v$(node -p "require('./package.json').version") && git push origin main --tags
+# 4. 打开 Greasy Fork 脚本页 →「更新脚本」，粘贴/上传 github-search-assistant.user.js → 保存
+```
+
+- GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）在 **push tag `v*.*.*`** 时运行：安装依赖 → 构建 → 语法检查 → 测试 → 生成 Release 并附上 `.user.js`。
+- Greasy Fork 脚本：https://greasyfork.org/zh-CN/scripts/607419
+- 只要 `@version` 递增，两边的用户都会在下次检查时更新；版本不变则不会触发更新。
+
 ## 🖼️ 本地预览（无需安装）
 
 直接用浏览器打开 `demo/index.html`（内含一个仿 GitHub 头部），点击其中的搜索框即可体验面板效果。

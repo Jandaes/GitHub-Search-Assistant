@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.1.0
+// @version      1.1.1
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -12,7 +12,10 @@
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDk2OWRhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTEiIGN5PSIxMSIgcj0iNyIvPjxwYXRoIGQ9Im0yMSAyMS00LjMtNC4zIi8+PC9zdmc+
 // @grant        none
 // @run-at       document-idle
-// @supportURL   https://docs.github.com/zh/search-github
+// @supportURL   https://github.com/Jandaes/GitHub-Search-Assistant
+// @homepageURL  https://github.com/Jandaes/GitHub-Search-Assistant
+// @updateURL    https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
+// @downloadURL  https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
 // ==/UserScript==
 
 /*
@@ -23,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2008,6 +2011,14 @@ function testRegex(pattern, text) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.1.1',
+    date: '2026-12-11',
+    highlights: [
+      '新增自动更新配置：脚本内置 @updateURL/@downloadURL 指向 GitHub，从 GitHub 安装的用户可自动接收新版本。',
+      '新增一键发版脚本（npm run release）与 GitHub Actions：打 tag 即自动构建、测试并生成 Release。',
+    ],
+  },
   {
     version: '1.1.0',
     date: '2026-12-11',

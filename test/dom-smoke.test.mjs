@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const code = readFileSync(resolve(root, 'github-search-assistant.user.js'), 'utf8');
+const CUR_VERSION = (code.match(/@version\s+([0-9.]+)/) || [])[1] || '0.0.0';
 
 function makeDom(url = 'https://github.com/') {
   const html = `<!doctype html><html data-color-mode="light"><head></head><body>
@@ -427,7 +428,7 @@ test('changelog auto-pops once when the version changes', async () => {
   await new Promise((r) => setTimeout(r, 800));
   const shadow = window.document.getElementById('ghsa-host').shadowRoot;
   assert.ok(shadow.querySelector('.ghsa-cl-modal'), 'auto changelog shown after update');
-  assert.equal(window.localStorage.getItem('ghsa:lastVersion'), '1.1.0');
+  assert.equal(window.localStorage.getItem('ghsa:lastVersion'), CUR_VERSION);
 });
 
 test('changelog does not pop when already on the current version', async () => {
@@ -435,7 +436,7 @@ test('changelog does not pop when already on the current version', async () => {
   const { window } = dom;
   // discover current version from the script itself
   window.eval(code);
-  const cur = window.__GHSA__ && window.__GHSA__.showChangelog ? '1.1.0' : '1.1.0';
+  const cur = CUR_VERSION;
   window.localStorage.setItem('ghsa:lastVersion', cur);
   const dom2 = makeDom();
   dom2.window.localStorage.setItem('ghsa:lastVersion', cur);

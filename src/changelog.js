@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.1.1',
+    date: '2026-12-11',
+    highlights: [
+      '新增自动更新配置：脚本内置 @updateURL/@downloadURL 指向 GitHub，从 GitHub 安装的用户可自动接收新版本。',
+      '新增一键发版脚本（npm run release）与 GitHub Actions：打 tag 即自动构建、测试并生成 Release。',
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-11',
     highlights: [
