@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.5.0
+// @version      1.6.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -359,10 +359,26 @@ select.ghsa-connector { appearance: none; }
   background: var(--accent); color: #fff; border: none;
   box-shadow: 0 6px 20px rgba(9, 105, 218, .4), 0 2px 6px rgba(0,0,0,.2);
   transition: transform .12s, box-shadow .12s, opacity .15s;
+  touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.ghsa-launcher.ghsa-dragging { transition: none; cursor: grabbing; transform: none !important; }
+.ghsa-launcher.ghsa-user-hidden { display: none !important; }
 .ghsa-launcher:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 26px rgba(9,105,218,.5); }
 .ghsa-launcher svg { width: 22px; height: 22px; }
 .ghsa-launcher.ghsa-hidden { opacity: 0; pointer-events: none; transform: scale(.6); }
+
+/* launcher context menu */
+.ghsa-menu {
+  position: fixed; z-index: 2147483647; min-width: 140px; padding: 4px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-family: var(--sans);
+}
+.ghsa-menu-item {
+  display: block; width: 100%; text-align: left; font-family: var(--sans);
+  font-size: 12px; padding: 7px 10px; border: 0; background: transparent;
+  color: var(--fg); cursor: pointer; border-radius: 5px;
+}
+.ghsa-menu-item:hover { background: var(--bg-subtle); color: var(--accent); }
 
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }
@@ -2393,6 +2409,14 @@ function findConflicts(typeDef, state) {
 
 const CHANGELOG = [
   {
+    version: '1.6.0',
+    date: '2026-12-11',
+    highlights: [
+      '悬浮图标可拖动：按住鼠标/手指拖到任意位置，位置本地保存、刷新后恢复；窗口缩放自动约束不越界，拖动不会误打开面板。',
+      '悬浮图标可隐藏/显示：右键（移动端长按）图标可选「隐藏图标 / 重置位置」；面板底部也有「隐藏图标 / 显示图标」切换，隐藏后仍可用搜索框或 `/` 打开。',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-11',
     highlights: [
@@ -2595,6 +2619,10 @@ function mountAssistant(options) {
   let conflictEl = null;
   let returnFocus = null;
   let launcherEl = null;
+  let launcherMenuEl = null;
+  let launcherToggleLink = null;
+  let launcherUserHidden = false;
+  let suppressLauncherClick = false;
   let openFlag = false;
   let histStore = null;
   let presetStore = null;
@@ -2631,12 +2659,202 @@ function mountAssistant(options) {
     return buildQuery(typeDef(), st);
   }
 
-  // ---------- launcher ----------
+  // ---------- launcher (draggable + hideable) ----------
   launcherEl = h('button', {
-    class: 'ghsa-launcher', title: 'GitHub 搜索助手 (按 / 打开)', 'aria-label': 'GitHub 搜索助手',
-    onclick: () => open(),
+    class: 'ghsa-launcher', type: 'button',
+    title: 'GitHub 搜索助手 (按 / 打开；可拖动，右键可隐藏)',
+    'aria-label': 'GitHub 搜索助手',
   }, [svg('search')]);
   root.appendChild(launcherEl);
+  setupLauncher();
+
+  function setupLauncher() {
+    setLauncherHidden(readLauncherHidden(), false);
+    try {
+      const raw = window.localStorage.getItem('ghsa:launcherPos');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && isFinite(p.x) && isFinite(p.y)) placeLauncher(p.x, p.y);
+      }
+    } catch (e) { /* ignore */ }
+
+    let longPressTimer = null;
+
+    launcherEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const rect = launcherEl.getBoundingClientRect();
+      const startLeft = rect.left;
+      const startTop = rect.top;
+      let moved = false;
+      const pointerId = e.pointerId;
+
+      if (e.pointerType === 'touch') {
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          if (!moved) {
+            showLauncherMenu(e.clientX, e.clientY);
+            suppressLauncherClick = true;
+            setTimeout(() => { suppressLauncherClick = false; }, 400);
+          }
+        }, 550);
+      }
+
+      const onMove = (ev) => {
+        if (pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== pointerId) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        if (!moved) {
+          moved = true;
+          launcherEl.classList.add('ghsa-dragging');
+          try { if (launcherEl.setPointerCapture) launcherEl.setPointerCapture(pointerId); } catch (err) { /* ignore */ }
+        }
+        if (ev.cancelable) ev.preventDefault();
+        placeLauncher(startLeft + dx, startTop + dy);
+      };
+      const onUp = () => {
+        document.removeEventListener('pointermove', onMove, true);
+        document.removeEventListener('pointerup', onUp, true);
+        document.removeEventListener('pointercancel', onUp, true);
+        launcherEl.classList.remove('ghsa-dragging');
+        clearTimeout(longPressTimer);
+        if (moved) {
+          saveLauncherPos();
+          suppressLauncherClick = true;
+          setTimeout(() => { suppressLauncherClick = false; }, 80);
+        }
+      };
+      document.addEventListener('pointermove', onMove, true);
+      document.addEventListener('pointerup', onUp, true);
+      document.addEventListener('pointercancel', onUp, true);
+    });
+
+    launcherEl.addEventListener('click', (e) => {
+      if (suppressLauncherClick) { e.preventDefault(); e.stopPropagation(); return; }
+      if (launcherMenuEl) { hideLauncherMenu(); return; }
+      open();
+    });
+
+    launcherEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showLauncherMenu(e.clientX, e.clientY);
+    });
+
+    launcherEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        e.preventDefault();
+        const r = launcherEl.getBoundingClientRect();
+        showLauncherMenu(r.left, r.bottom + 4);
+      }
+    });
+
+    window.addEventListener('resize', clampLauncher);
+  }
+
+  function readLauncherHidden() {
+    try { return window.localStorage.getItem('ghsa:launcherHidden') === '1'; } catch (e) { return false; }
+  }
+
+  function setLauncherHidden(hidden, persist) {
+    launcherUserHidden = !!hidden;
+    if (launcherEl) {
+      launcherEl.classList.toggle('ghsa-user-hidden', launcherUserHidden);
+      launcherEl.setAttribute('aria-hidden', launcherUserHidden ? 'true' : 'false');
+    }
+    if (persist !== false) {
+      try { window.localStorage.setItem('ghsa:launcherHidden', launcherUserHidden ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+    updateLauncherToggleUI();
+  }
+
+  function updateLauncherToggleUI() {
+    if (!launcherToggleLink) return;
+    launcherToggleLink.textContent = launcherUserHidden ? '显示图标' : '隐藏图标';
+    launcherToggleLink.title = launcherUserHidden
+      ? '显示右下角悬浮图标'
+      : '隐藏右下角悬浮图标（仍可点击搜索框或按 / 打开）';
+  }
+
+  function placeLauncher(left, top) {
+    if (!launcherEl) return { x: left, y: top };
+    const pad = 8;
+    const w = launcherEl.offsetWidth || 48;
+    const h = launcherEl.offsetHeight || 48;
+    const maxLeft = Math.max(pad, window.innerWidth - w - pad);
+    const maxTop = Math.max(pad, window.innerHeight - h - pad);
+    const x = Math.min(Math.max(pad, left), maxLeft);
+    const y = Math.min(Math.max(pad, top), maxTop);
+    launcherEl.style.left = x + 'px';
+    launcherEl.style.top = y + 'px';
+    launcherEl.style.right = 'auto';
+    launcherEl.style.bottom = 'auto';
+    return { x, y };
+  }
+
+  function clampLauncher() {
+    if (!launcherEl || !launcherEl.style.left) return;
+    placeLauncher(parseFloat(launcherEl.style.left) || 0, parseFloat(launcherEl.style.top) || 0);
+  }
+
+  function saveLauncherPos() {
+    try {
+      const x = parseFloat(launcherEl.style.left);
+      const y = parseFloat(launcherEl.style.top);
+      if (isFinite(x) && isFinite(y)) window.localStorage.setItem('ghsa:launcherPos', JSON.stringify({ x, y }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function showLauncherMenu(x, y) {
+    hideLauncherMenu();
+    const menu = h('div', { class: 'ghsa-menu', role: 'menu' });
+    menu.appendChild(h('button', {
+      class: 'ghsa-menu-item', type: 'button', role: 'menuitem',
+      onclick: () => { setLauncherHidden(true); hideLauncherMenu(); },
+    }, ['隐藏图标']));
+    menu.appendChild(h('button', {
+      class: 'ghsa-menu-item', type: 'button', role: 'menuitem',
+      onclick: () => {
+        try { window.localStorage.removeItem('ghsa:launcherPos'); } catch (e) { /* ignore */ }
+        launcherEl.style.left = ''; launcherEl.style.top = '';
+        launcherEl.style.right = ''; launcherEl.style.bottom = '';
+        hideLauncherMenu();
+      },
+    }, ['重置位置']));
+    root.appendChild(menu);
+    launcherMenuEl = menu;
+    const place = () => {
+      if (!launcherMenuEl) return;
+      const r = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+    };
+    place();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(place);
+    setTimeout(() => {
+      document.addEventListener('mousedown', onLauncherMenuDown, true);
+      document.addEventListener('keydown', onLauncherMenuKey, true);
+    }, 0);
+  }
+
+  function onLauncherMenuDown(e) {
+    if (!launcherMenuEl) return;
+    const path = (typeof e.composedPath === 'function') ? e.composedPath() : [];
+    if (path.indexOf(launcherMenuEl) === -1) hideLauncherMenu();
+  }
+
+  function onLauncherMenuKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); hideLauncherMenu(); }
+  }
+
+  function hideLauncherMenu() {
+    if (launcherMenuEl && launcherMenuEl.parentNode) launcherMenuEl.parentNode.removeChild(launcherMenuEl);
+    launcherMenuEl = null;
+    document.removeEventListener('mousedown', onLauncherMenuDown, true);
+    document.removeEventListener('keydown', onLauncherMenuKey, true);
+  }
 
   // ---------- overlay skeleton ----------
   function buildSkeleton() {
@@ -2701,11 +2919,18 @@ function mountAssistant(options) {
     exportLink.addEventListener('click', (e) => { e.preventDefault(); exportConfig(); });
     const importLink = h('a', { class: 'ghsa-version', href: '#', title: '导入配置（JSON）', text: '导入配置' });
     importLink.addEventListener('click', (e) => { e.preventDefault(); importConfigFile(); });
+    launcherToggleLink = h('a', { class: 'ghsa-version', href: '#', text: '隐藏图标' });
+    launcherToggleLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      setLauncherHidden(!launcherUserHidden);
+    });
     const hint = h('div', { class: 'ghsa-hint' }, [
       docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,
     ]);
+    updateLauncherToggleUI();
 
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,

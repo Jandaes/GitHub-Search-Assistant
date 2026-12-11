@@ -328,10 +328,26 @@ select.ghsa-connector { appearance: none; }
   background: var(--accent); color: #fff; border: none;
   box-shadow: 0 6px 20px rgba(9, 105, 218, .4), 0 2px 6px rgba(0,0,0,.2);
   transition: transform .12s, box-shadow .12s, opacity .15s;
+  touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.ghsa-launcher.ghsa-dragging { transition: none; cursor: grabbing; transform: none !important; }
+.ghsa-launcher.ghsa-user-hidden { display: none !important; }
 .ghsa-launcher:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 26px rgba(9,105,218,.5); }
 .ghsa-launcher svg { width: 22px; height: 22px; }
 .ghsa-launcher.ghsa-hidden { opacity: 0; pointer-events: none; transform: scale(.6); }
+
+/* launcher context menu */
+.ghsa-menu {
+  position: fixed; z-index: 2147483647; min-width: 140px; padding: 4px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-family: var(--sans);
+}
+.ghsa-menu-item {
+  display: block; width: 100%; text-align: left; font-family: var(--sans);
+  font-size: 12px; padding: 7px 10px; border: 0; background: transparent;
+  color: var(--fg); cursor: pointer; border-radius: 5px;
+}
+.ghsa-menu-item:hover { background: var(--bg-subtle); color: var(--accent); }
 
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }

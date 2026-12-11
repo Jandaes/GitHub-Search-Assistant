@@ -636,3 +636,64 @@ test('empty state offers clickable example searches', () => {
   assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /language:Python/);
   assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
 });
+
+test('launcher is draggable, persists position, and drag does not open the modal', async () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  const launcher = shadow.querySelector('.ghsa-launcher');
+  const before = launcher.style.left;
+  launcher.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 400, clientY: 300, button: 0 }));
+  window.document.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
+  window.document.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
+  assert.ok(launcher.style.left, 'left position set');
+  assert.notEqual(launcher.style.left, before, 'position changed');
+  const saved = JSON.parse(window.localStorage.getItem('ghsa:launcherPos'));
+  assert.equal(saved.x, parseFloat(launcher.style.left));
+
+  launcher.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(window.__GHSA__.isOpen(), false, 'click right after drag is suppressed');
+
+  await new Promise((r) => setTimeout(r, 120));
+  launcher.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(window.__GHSA__.isOpen(), true, 'normal click still opens');
+});
+
+test('launcher context menu hides the icon; footer toggle restores it', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  window.document.querySelector('.header-search-button')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const launcher = shadow.querySelector('.ghsa-launcher');
+  launcher.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 500, clientY: 500 }));
+  const menu = shadow.querySelector('.ghsa-menu');
+  assert.ok(menu, 'context menu opens');
+  const hide = [...menu.querySelectorAll('.ghsa-menu-item')].find((b) => b.textContent === '隐藏图标');
+  hide.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(launcher.classList.contains('ghsa-user-hidden'), 'launcher hidden');
+  assert.equal(window.localStorage.getItem('ghsa:launcherHidden'), '1');
+  assert.equal(shadow.querySelector('.ghsa-menu'), null, 'menu closed after action');
+
+  const toggle = [...shadow.querySelectorAll('.ghsa-version')].find((a) => a.textContent === '显示图标');
+  assert.ok(toggle, 'footer shows restore entry');
+  toggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(!launcher.classList.contains('ghsa-user-hidden'), 'launcher restored');
+  assert.equal(window.localStorage.getItem('ghsa:launcherHidden'), '0');
+});
+
+test('launcher restores saved position and hidden state on load', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:launcherPos', JSON.stringify({ x: 100, y: 200 }));
+  window.localStorage.setItem('ghsa:launcherHidden', '1');
+  window.eval(code);
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  const launcher = shadow.querySelector('.ghsa-launcher');
+  assert.equal(launcher.style.left, '100px');
+  assert.equal(launcher.style.top, '200px');
+  assert.ok(launcher.classList.contains('ghsa-user-hidden'), 'hidden state restored');
+  assert.equal(shadow.querySelector('.ghsa-menu'), null);
+});
