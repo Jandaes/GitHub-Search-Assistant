@@ -802,3 +802,30 @@ test('raw editor autocompletes qualifier names and values', () => {
   raw.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.equal(shadow.querySelector('.ghsa-ac').style.display, 'none', 'no suggestions -> hidden');
 });
+
+test('theme can be forced and cycles auto/light/dark', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:theme', 'dark');
+  window.eval(code);
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  const rootEl = shadow.querySelector('.ghsa-root');
+  openViaHeader(window); // footer (theme toggle) is built lazily
+  assert.ok(rootEl.classList.contains('ghsa-dark'), 'forced dark on load');
+  const link = [...shadow.querySelectorAll('.ghsa-version')].find((a) => /主题：/.test(a.textContent));
+  assert.ok(link, 'theme toggle exists');
+  assert.match(link.textContent, /深色/);
+
+  link.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(link.textContent, /自动/);
+  assert.equal(rootEl.classList.contains('ghsa-dark'), false, 'auto follows light page');
+
+  link.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(link.textContent, /浅色/);
+  assert.equal(rootEl.classList.contains('ghsa-dark'), false);
+
+  link.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(link.textContent, /深色/);
+  assert.ok(rootEl.classList.contains('ghsa-dark'));
+  assert.equal(window.localStorage.getItem('ghsa:theme'), 'dark');
+});

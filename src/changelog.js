@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.10.0',
+    date: '2026-12-12',
+    highlights: [
+      '主题可手动切换：面板底部「主题：自动 / 浅色 / 深色」，选择会保存；「自动」模式实时跟随 GitHub 页面主题变化。',
+      '健壮性与兼容性加固：新增全类型空状态、异常/超长输入、URL 编码等测试，并加入 API 兼容守卫（不使用 :has 伪类、structuredClone、randomUUID）。',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-11',
     highlights: [

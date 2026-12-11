@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.9.0
+// @version      1.10.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.10.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2570,6 +2570,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.10.0',
+    date: '2026-12-12',
+    highlights: [
+      '主题可手动切换：面板底部「主题：自动 / 浅色 / 深色」，选择会保存；「自动」模式实时跟随 GitHub 页面主题变化。',
+      '健壮性与兼容性加固：新增全类型空状态、异常/超长输入、URL 编码等测试，并加入 API 兼容守卫（不使用 :has 伪类、structuredClone、randomUUID）。',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-11',
     highlights: [
@@ -2803,6 +2811,8 @@ function mountAssistant(options) {
   let acItems = [];
   let acActive = 0;
   let acToken = null;
+  let themeMode = 'auto';
+  let themeToggleLink = null;
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
@@ -2836,8 +2846,43 @@ function mountAssistant(options) {
   styleEl.textContent = CSS;
   shadow.appendChild(styleEl);
   const root = h('div', { class: 'ghsa-root' });
-  root.classList.toggle('ghsa-dark', isDarkMode());
+  const THEME_KEY = 'ghsa:theme';
+  themeMode = readTheme();
+  applyTheme();
+  watchTheme();
   shadow.appendChild(root);
+
+  function readTheme() {
+    try {
+      const v = window.localStorage.getItem(THEME_KEY);
+      return (v === 'light' || v === 'dark') ? v : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+  function applyTheme() {
+    const dark = themeMode === 'dark' || (themeMode === 'auto' && isDarkMode());
+    root.classList.toggle('ghsa-dark', dark);
+    root.setAttribute('data-ghsa-theme', dark ? 'dark' : 'light');
+    if (themeToggleLink) {
+      const label = themeMode === 'auto' ? '自动' : (themeMode === 'dark' ? '深色' : '浅色');
+      themeToggleLink.textContent = '主题：' + label;
+      themeToggleLink.title = '切换主题（自动 / 浅色 / 深色），当前：' + label;
+    }
+  }
+  function cycleTheme() {
+    themeMode = themeMode === 'auto' ? 'light' : (themeMode === 'light' ? 'dark' : 'auto');
+    try { window.localStorage.setItem(THEME_KEY, themeMode); } catch (e) { /* ignore */ }
+    applyTheme();
+  }
+  function watchTheme() {
+    try {
+      const mo = new MutationObserver(() => { if (themeMode === 'auto') applyTheme(); });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-mode', 'data-theme'] });
+    } catch (e) { /* ignore */ }
+    try {
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
+    } catch (e) { /* ignore */ }
+  }
 
   function typeDef() { return SEARCH_TYPE_MAP[activeTypeId]; }
   function state() {
@@ -3123,12 +3168,16 @@ function mountAssistant(options) {
       e.preventDefault();
       setLauncherHidden(!launcherUserHidden);
     });
+    themeToggleLink = h('a', { class: 'ghsa-version', href: '#', text: '主题：自动' });
+    themeToggleLink.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
     const hint = h('div', { class: 'ghsa-hint' }, [
       docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), themeToggleLink,
     ]);
+    applyTheme();
     updateLauncherToggleUI();
 
     const actions = h('div', { class: 'ghsa-actions' }, [
