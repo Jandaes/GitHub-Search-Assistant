@@ -94,6 +94,7 @@ export function mountAssistant(options) {
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
+  let conflictEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
@@ -198,7 +199,15 @@ export function mountAssistant(options) {
       e.preventDefault();
       openChangelog((typeof CHANGELOG !== 'undefined' ? CHANGELOG : []), '更新日志');
     });
-    const hint = h('div', { class: 'ghsa-hint' }, [docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink]);
+    const exportLink = h('a', { class: 'ghsa-version', href: '#', title: '导出历史与预设（JSON）', text: '导出配置' });
+    exportLink.addEventListener('click', (e) => { e.preventDefault(); exportConfig(); });
+    const importLink = h('a', { class: 'ghsa-version', href: '#', title: '导入配置（JSON）', text: '导入配置' });
+    importLink.addEventListener('click', (e) => { e.preventDefault(); importConfigFile(); });
+    const hint = h('div', { class: 'ghsa-hint' }, [
+      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
+    ]);
 
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,
@@ -220,7 +229,8 @@ export function mountAssistant(options) {
 
     scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
     historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, bodyEl, footer]);
+    conflictEl = h('div', { class: 'ghsa-conflict', style: 'display:none', role: 'status' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -298,6 +308,14 @@ export function mountAssistant(options) {
       const n = countActive(st);
       countEl.textContent = n ? `${n} 项条件` : '未设条件';
       countEl.classList.toggle('empty', n === 0);
+    }
+    if (conflictEl) {
+      const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
+      conflictEl.style.display = conflicts.length ? 'block' : 'none';
+      if (conflicts.length) {
+        conflictEl.innerHTML = '';
+        conflicts.forEach((t) => conflictEl.appendChild(h('div', { class: 'ghsa-conflict-item', text: '⚠ ' + t })));
+      }
     }
   }
 
@@ -1137,6 +1155,62 @@ export function mountAssistant(options) {
     }
   }
 
+  // ---------- notes / config import-export ----------
+  function flashNote(text, isError) {
+    if (!bodyEl) return;
+    const oldNote = bodyEl.querySelector('.ghsa-restored');
+    if (oldNote) oldNote.remove();
+    const note = h('div', { class: 'ghsa-restored' + (isError ? ' error' : ''), role: 'status' }, [text]);
+    bodyEl.insertBefore(note, bodyEl.firstChild);
+    setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+  }
+
+  function exportConfig() {
+    let data;
+    try {
+      data = (typeof buildConfig === 'function')
+        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [])
+        : { history: [], presets: [] };
+    } catch (e) { flashNote('导出失败：' + (e && e.message ? e.message : e), true); return; }
+    let downloaded = false;
+    try {
+      if (typeof downloadJson === 'function' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+        downloadJson('github-search-assistant-config-' + new Date().toISOString().slice(0, 10) + '.json', data);
+        downloaded = true;
+      }
+    } catch (e) { downloaded = false; }
+    if (!downloaded) copyText(JSON.stringify(data, null, 2), null);
+    flashNote('配置已导出（历史 ' + data.history.length + ' 条，预设 ' + data.presets.length + ' 个）');
+  }
+
+  function importConfigFile() {
+    try {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json,application/json';
+      inp.addEventListener('change', () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => importConfigText(String(r.result));
+        r.onerror = () => flashNote('读取文件失败', true);
+        r.readAsText(f);
+      });
+      inp.click();
+    } catch (e) { flashNote('无法打开文件选择器', true); }
+  }
+
+  function importConfigText(text) {
+    const res = (typeof parseConfig === 'function') ? parseConfig(text) : { ok: false, error: '当前版本不支持导入' };
+    if (!res.ok) { flashNote('导入失败：' + res.error, true); return res; }
+    if (histStore) histStore.importEntries(res.history);
+    if (presetStore) presetStore.importEntries(res.presets);
+    renderHistory();
+    updatePreview();
+    flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
+    return res;
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
@@ -1176,6 +1250,8 @@ export function mountAssistant(options) {
     },
     getQuery,
     showChangelog: (entries, title) => openChangelog(entries, title),
+    importConfigText,
+    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : []), null, 2),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);

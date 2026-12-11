@@ -47,5 +47,27 @@ export function createPresetStore(storage) {
     write(read().filter((e) => e.id !== id));
     return list();
   }
-  return { list, add, remove };
+  /** Merge imported presets (same name updates the existing one). */
+  function importEntries(entries) {
+    const arr = read();
+    (Array.isArray(entries) ? entries : []).forEach((e) => {
+      if (!e || !e.name || !e.type) return;
+      const name = String(e.name);
+      const found = arr.find((x) => x.name === name);
+      if (found) {
+        found.type = e.type;
+        found.query = e.query || '';
+        found.sort = e.sort || '';
+        found.ts = e.ts || Date.now();
+      } else {
+        arr.push({
+          id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(),
+        });
+      }
+    });
+    write(arr);
+    return list();
+  }
+  return { list, add, remove, importEntries };
 }

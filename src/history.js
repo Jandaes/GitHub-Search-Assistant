@@ -60,5 +60,22 @@ export function createHistoryStore(storage) {
     write(keepPinned ? read().filter((e) => e.pinned) : []);
     return list();
   }
-  return { list, add, remove, togglePin, clear };
+  /** Merge imported entries (dedupe by type+query+sort). */
+  function importEntries(entries) {
+    const arr = read();
+    (Array.isArray(entries) ? entries : []).forEach((e) => {
+      if (!e || !e.type) return;
+      const key = historyKey(e.type, e.query, e.sort);
+      const found = arr.find((x) => x.key === key);
+      if (found) {
+        found.ts = Math.max(found.ts || 0, e.ts || 0);
+        found.pinned = !!(found.pinned || e.pinned);
+      } else {
+        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
+      }
+    });
+    write(arr);
+    return list();
+  }
+  return { list, add, remove, togglePin, clear, importEntries };
 }

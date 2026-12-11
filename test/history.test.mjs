@@ -60,3 +60,16 @@ test('survives corrupted storage', () => {
   s.add({ type: 'code', query: 'x', ts: 1 });
   assert.equal(s.list().length, 1);
 });
+
+test('importEntries merges by key and keeps pinned', () => {
+  const s = createHistoryStore(memStorage());
+  s.add({ type: 'repositories', query: 'a', ts: 1 });
+  s.importEntries([
+    { type: 'repositories', query: 'a', ts: 5, pinned: true },
+    { type: 'code', query: 'b', ts: 2 },
+  ]);
+  const list = s.list();
+  assert.equal(list.length, 2);
+  assert.equal(list.find((e) => e.query === 'a').pinned, true, 'pinned merged');
+  assert.equal(list.find((e) => e.query === 'a').ts, 5, 'ts merged to max');
+});

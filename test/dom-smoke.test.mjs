@@ -558,3 +558,53 @@ test('numeric quick chips fill a comparison instantly', () => {
   chip.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
 });
+
+test('conflicting issue filters show a warning and clear when resolved', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const issuesTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => /Issues/.test(t.textContent));
+  issuesTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const field = (re) => [...shadow.querySelectorAll('.ghsa-field')].find((f) => re.test(f.querySelector('.ghsa-field-label').textContent));
+  const mergedSw = field(/已合并/).querySelector('.ghsa-switch');
+  const unmergedSw = field(/未合并/).querySelector('.ghsa-switch');
+  mergedSw.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  unmergedSw.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const conflict = shadow.querySelector('.ghsa-conflict');
+  assert.equal(conflict.style.display, 'block');
+  assert.match(conflict.textContent, /已合并.*未合并/);
+  unmergedSw.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-conflict').style.display, 'none');
+});
+
+test('importing a config JSON adds history and presets', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const res = window.__GHSA__.importConfigText(JSON.stringify({
+    app: 'github-search-assistant',
+    history: [{ type: 'repositories', query: 'cats', ts: 1 }],
+    presets: [{ name: '导入预设', type: 'code', query: 'foo' }],
+  }));
+  assert.equal(res.ok, true);
+  assert.match(shadow.querySelector('.ghsa-restored').textContent, /已导入/);
+  const chips = [...shadow.querySelectorAll('.ghsa-hist-chip')];
+  assert.ok(chips.some((c) => /导入预设/.test(c.textContent)));
+  assert.ok(chips.some((c) => /cats/.test(c.textContent)));
+});
+
+test('export/import links exist and exportConfigJSON is valid', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const links = [...shadow.querySelectorAll('.ghsa-version')].map((a) => a.textContent);
+  assert.ok(links.includes('导出配置'));
+  assert.ok(links.includes('导入配置'));
+  const json = JSON.parse(window.__GHSA__.exportConfigJSON());
+  assert.equal(json.app, 'github-search-assistant');
+  assert.ok(Array.isArray(json.history));
+  assert.ok(Array.isArray(json.presets));
+});

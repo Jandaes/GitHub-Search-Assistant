@@ -476,6 +476,16 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-num-chip:hover { border-color: var(--accent); color: var(--accent); }
 
+/* conflict warnings + error notes */
+.ghsa-conflict {
+  display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);
+  background: #fff8c5; color: #7d4e00;
+}
+.ghsa-dark .ghsa-conflict { background: #3a2a00; color: #f0c674; }
+.ghsa-conflict-item { font-size: 11.5px; line-height: 1.6; }
+.ghsa-restored.error { color: var(--danger); background: transparent; border-color: var(--danger); }
+.ghsa-restored.error::before { content: '⚠'; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }

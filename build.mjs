@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = __dirname;
 
-const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'date-quick.js', 'history.js', 'presets.js', 'changelog.js', 'ui.js', 'main.js'];
+const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'date-quick.js', 'history.js', 'presets.js', 'config-io.js', 'validate.js', 'changelog.js', 'ui.js', 'main.js'];
 
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const version = pkg.version || '1.0.0';
@@ -17,7 +17,8 @@ let body = `const APP_VERSION = ${JSON.stringify(version)};\n`;
 for (const file of ORDER) {
   let code = readFileSync(resolve(root, 'src', file), 'utf8');
   // strip ES module lines – everything runs in one shared IIFE scope
-  code = code.replace(/^\s*import[\s\S]*?;\s*$/gm, '');
+  // Only strip real single-line ESM imports; do not touch identifiers like `importConfigText`.
+  code = code.replace(/^\s*import\s+[^;\n]*;\s*$/gm, '');
   code = code.replace(/^export\s+/gm, '');
   // drop leftover module-only comments markers are fine
   body += `\n// ================= src/${file} =================\n` + code.trim() + '\n';

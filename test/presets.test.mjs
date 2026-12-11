@@ -44,3 +44,16 @@ test('survives corrupted storage', () => {
   s.add({ name: 'ok', type: 'code', query: 'x' });
   assert.equal(s.list().length, 1);
 });
+
+test('importEntries merges by name', () => {
+  const s = createPresetStore(mem());
+  s.add({ name: 'A', type: 'repositories', query: 'old', ts: 1 });
+  s.importEntries([
+    { name: 'A', type: 'code', query: 'new', ts: 2 },
+    { name: 'B', type: 'issues', query: 'x', ts: 3 },
+  ]);
+  const list = s.list();
+  assert.equal(list.length, 2);
+  assert.equal(list.find((e) => e.name === 'A').query, 'new');
+  assert.equal(list.find((e) => e.name === 'A').type, 'code');
+});

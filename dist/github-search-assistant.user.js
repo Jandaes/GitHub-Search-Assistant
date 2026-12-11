@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.3.0
+// @version      1.4.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -506,6 +506,16 @@ select.ghsa-connector { appearance: none; }
   border: 1px solid var(--border); background: var(--bg-subtle); color: var(--fg-muted); cursor: pointer;
 }
 .ghsa-num-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* conflict warnings + error notes */
+.ghsa-conflict {
+  display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);
+  background: #fff8c5; color: #7d4e00;
+}
+.ghsa-dark .ghsa-conflict { background: #3a2a00; color: #f0c674; }
+.ghsa-conflict-item { font-size: 11.5px; line-height: 1.6; }
+.ghsa-restored.error { color: var(--danger); background: transparent; border-color: var(--danger); }
+.ghsa-restored.error::before { content: '⚠'; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
@@ -2163,7 +2173,24 @@ function createHistoryStore(storage) {
     write(keepPinned ? read().filter((e) => e.pinned) : []);
     return list();
   }
-  return { list, add, remove, togglePin, clear };
+  /** Merge imported entries (dedupe by type+query+sort). */
+  function importEntries(entries) {
+    const arr = read();
+    (Array.isArray(entries) ? entries : []).forEach((e) => {
+      if (!e || !e.type) return;
+      const key = historyKey(e.type, e.query, e.sort);
+      const found = arr.find((x) => x.key === key);
+      if (found) {
+        found.ts = Math.max(found.ts || 0, e.ts || 0);
+        found.pinned = !!(found.pinned || e.pinned);
+      } else {
+        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
+      }
+    });
+    write(arr);
+    return list();
+  }
+  return { list, add, remove, togglePin, clear, importEntries };
 }
 
 // ================= src/presets.js =================
@@ -2216,7 +2243,117 @@ function createPresetStore(storage) {
     write(read().filter((e) => e.id !== id));
     return list();
   }
-  return { list, add, remove };
+  /** Merge imported presets (same name updates the existing one). */
+  function importEntries(entries) {
+    const arr = read();
+    (Array.isArray(entries) ? entries : []).forEach((e) => {
+      if (!e || !e.name || !e.type) return;
+      const name = String(e.name);
+      const found = arr.find((x) => x.name === name);
+      if (found) {
+        found.type = e.type;
+        found.query = e.query || '';
+        found.sort = e.sort || '';
+        found.ts = e.ts || Date.now();
+      } else {
+        arr.push({
+          id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(),
+        });
+      }
+    });
+    write(arr);
+    return list();
+  }
+  return { list, add, remove, importEntries };
+}
+
+// ================= src/config-io.js =================
+// ===== config-io.js =====
+// Export/import local configuration (history + saved presets) as JSON.
+
+const CONFIG_APP = 'github-search-assistant';
+const CONFIG_VERSION = 1;
+
+/** Build a portable config object from history & preset entries. */
+function buildConfig(history, presets, exportedAt) {
+  return {
+    app: CONFIG_APP,
+    configVersion: CONFIG_VERSION,
+    exportedAt: exportedAt || new Date().toISOString(),
+    history: Array.isArray(history) ? history : [],
+    presets: Array.isArray(presets) ? presets : [],
+  };
+}
+
+/** Parse & validate a config JSON string. Returns { ok, history, presets } or { ok:false, error }. */
+function parseConfig(text) {
+  let obj;
+  try {
+    obj = JSON.parse(String(text || ''));
+  } catch (e) {
+    return { ok: false, error: '不是有效的 JSON 文件' };
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: '配置文件格式不正确' };
+  }
+  if (obj.app !== CONFIG_APP) {
+    return { ok: false, error: '这不是「GitHub 搜索助手」的配置文件' };
+  }
+  const history = (Array.isArray(obj.history) ? obj.history : [])
+    .filter((e) => e && e.type)
+    .map((e) => ({ type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(), pinned: !!e.pinned }));
+  const presets = (Array.isArray(obj.presets) ? obj.presets : [])
+    .filter((e) => e && e.name && e.type)
+    .map((e) => ({ name: String(e.name), type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now() }));
+  return { ok: true, history, presets };
+}
+
+/** Download a JSON file (browser only). */
+function downloadJson(filename, data) {
+  const text = JSON.stringify(data, null, 2);
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+}
+
+// ================= src/validate.js =================
+// ===== validate.js =====
+// Detect contradictory filters and return human-readable warnings.
+// Pure function: no DOM. Warnings never block the search.
+
+function findConflicts(typeDef, state) {
+  const out = [];
+  if (!typeDef || !state || !state.quals) return out;
+  const q = state.quals;
+  const has = (k) => !!q[k];
+  const id = typeDef.id;
+
+  if (id === 'issues' || id === 'pullrequests') {
+    if (has('isMerged') && has('isUnmerged')) out.push('「已合并」与「未合并」不能同时选择。');
+    if (q.state === 'open' && has('isMerged')) out.push('「状态=打开」与「已合并」冲突。');
+    if (has('isQueued') && has('isMerged')) out.push('「合并队列」与「已合并」冲突。');
+    if (has('isDraft') && has('isMerged')) out.push('「草稿」与「已合并」冲突。');
+    if (has('isLocked') && has('isUnlocked')) out.push('「已锁定」与「未锁定」不能同时选择。');
+  }
+
+  if (id === 'discussions') {
+    if (has('answered') && has('unanswered')) out.push('「已回答」与「未回答」不能同时选择。');
+    if (has('isLocked') && has('isUnlocked')) out.push('「已锁定」与「未锁定」不能同时选择。');
+  }
+
+  if (id === 'repositories') {
+    // archived/mirror/template are booleans with a single "exclude" flag,
+    // so they cannot contradict themselves. No rules needed here.
+  }
+
+  return out;
 }
 
 // ================= src/changelog.js =================
@@ -2226,6 +2363,14 @@ function createPresetStore(storage) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.4.0',
+    date: '2026-12-11',
+    highlights: [
+      '新增「配置导入/导出」：把搜索历史与预设导出为 JSON，换设备/重装可一键导入（自动合并去重，损坏文件给出提示）。',
+      '新增「冲突校验提示」：同时选择「已合并 + 未合并」「状态=打开 + 已合并」等矛盾条件时，面板顶部显示黄色警告（不阻止搜索）。',
+    ],
+  },
   {
     version: '1.3.0',
     date: '2026-12-11',
@@ -2404,6 +2549,7 @@ function mountAssistant(options) {
   let scopeEl = null;
   let countEl = null;
   let historyEl = null;
+  let conflictEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
@@ -2508,7 +2654,15 @@ function mountAssistant(options) {
       e.preventDefault();
       openChangelog((typeof CHANGELOG !== 'undefined' ? CHANGELOG : []), '更新日志');
     });
-    const hint = h('div', { class: 'ghsa-hint' }, [docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink]);
+    const exportLink = h('a', { class: 'ghsa-version', href: '#', title: '导出历史与预设（JSON）', text: '导出配置' });
+    exportLink.addEventListener('click', (e) => { e.preventDefault(); exportConfig(); });
+    const importLink = h('a', { class: 'ghsa-version', href: '#', title: '导入配置（JSON）', text: '导入配置' });
+    importLink.addEventListener('click', (e) => { e.preventDefault(); importConfigFile(); });
+    const hint = h('div', { class: 'ghsa-hint' }, [
+      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
+    ]);
 
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,
@@ -2530,7 +2684,8 @@ function mountAssistant(options) {
 
     scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
     historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, bodyEl, footer]);
+    conflictEl = h('div', { class: 'ghsa-conflict', style: 'display:none', role: 'status' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -2608,6 +2763,14 @@ function mountAssistant(options) {
       const n = countActive(st);
       countEl.textContent = n ? `${n} 项条件` : '未设条件';
       countEl.classList.toggle('empty', n === 0);
+    }
+    if (conflictEl) {
+      const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
+      conflictEl.style.display = conflicts.length ? 'block' : 'none';
+      if (conflicts.length) {
+        conflictEl.innerHTML = '';
+        conflicts.forEach((t) => conflictEl.appendChild(h('div', { class: 'ghsa-conflict-item', text: '⚠ ' + t })));
+      }
     }
   }
 
@@ -3447,6 +3610,62 @@ function mountAssistant(options) {
     }
   }
 
+  // ---------- notes / config import-export ----------
+  function flashNote(text, isError) {
+    if (!bodyEl) return;
+    const oldNote = bodyEl.querySelector('.ghsa-restored');
+    if (oldNote) oldNote.remove();
+    const note = h('div', { class: 'ghsa-restored' + (isError ? ' error' : ''), role: 'status' }, [text]);
+    bodyEl.insertBefore(note, bodyEl.firstChild);
+    setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+  }
+
+  function exportConfig() {
+    let data;
+    try {
+      data = (typeof buildConfig === 'function')
+        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [])
+        : { history: [], presets: [] };
+    } catch (e) { flashNote('导出失败：' + (e && e.message ? e.message : e), true); return; }
+    let downloaded = false;
+    try {
+      if (typeof downloadJson === 'function' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+        downloadJson('github-search-assistant-config-' + new Date().toISOString().slice(0, 10) + '.json', data);
+        downloaded = true;
+      }
+    } catch (e) { downloaded = false; }
+    if (!downloaded) copyText(JSON.stringify(data, null, 2), null);
+    flashNote('配置已导出（历史 ' + data.history.length + ' 条，预设 ' + data.presets.length + ' 个）');
+  }
+
+  function importConfigFile() {
+    try {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json,application/json';
+      inp.addEventListener('change', () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => importConfigText(String(r.result));
+        r.onerror = () => flashNote('读取文件失败', true);
+        r.readAsText(f);
+      });
+      inp.click();
+    } catch (e) { flashNote('无法打开文件选择器', true); }
+  }
+
+  function importConfigText(text) {
+    const res = (typeof parseConfig === 'function') ? parseConfig(text) : { ok: false, error: '当前版本不支持导入' };
+    if (!res.ok) { flashNote('导入失败：' + res.error, true); return res; }
+    if (histStore) histStore.importEntries(res.history);
+    if (presetStore) presetStore.importEntries(res.presets);
+    renderHistory();
+    updatePreview();
+    flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
+    return res;
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
@@ -3486,6 +3705,8 @@ function mountAssistant(options) {
     },
     getQuery,
     showChangelog: (entries, title) => openChangelog(entries, title),
+    importConfigText,
+    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : []), null, 2),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);
