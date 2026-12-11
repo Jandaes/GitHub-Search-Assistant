@@ -219,6 +219,16 @@ select.ghsa-connector { appearance: none; }
   cursor: pointer; user-select: none; background: var(--bg-subtle);
 }
 .ghsa-group-head:hover { background: var(--bg-inset); }
+.ghsa-group-count {
+  flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent-soft); color: var(--accent);
+  font: 600 10.5px var(--sans); display: inline-grid; place-items: center;
+}
+.ghsa-group-clear {
+  flex: 0 0 auto; border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted);
+  font: 11px var(--sans); padding: 2px 8px; border-radius: 6px; cursor: pointer;
+}
+.ghsa-group-clear:hover { color: var(--danger); border-color: var(--danger); }
 .ghsa-group-title { font-size: 13px; font-weight: 600; flex: 1 1 auto; }
 .ghsa-group-desc { font-size: 11.5px; color: var(--fg-faint); font-weight: 400; margin-left: 6px; }
 .ghsa-chevron { width: 16px; height: 16px; color: var(--fg-faint); transition: transform .15s; flex: 0 0 auto; }

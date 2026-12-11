@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.12.0
+// @version      1.13.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.13.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -250,6 +250,16 @@ select.ghsa-connector { appearance: none; }
   cursor: pointer; user-select: none; background: var(--bg-subtle);
 }
 .ghsa-group-head:hover { background: var(--bg-inset); }
+.ghsa-group-count {
+  flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent-soft); color: var(--accent);
+  font: 600 10.5px var(--sans); display: inline-grid; place-items: center;
+}
+.ghsa-group-clear {
+  flex: 0 0 auto; border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted);
+  font: 11px var(--sans); padding: 2px 8px; border-radius: 6px; cursor: pointer;
+}
+.ghsa-group-clear:hover { color: var(--danger); border-color: var(--danger); }
 .ghsa-group-title { font-size: 13px; font-weight: 600; flex: 1 1 auto; }
 .ghsa-group-desc { font-size: 11.5px; color: var(--fg-faint); font-weight: 400; margin-left: 6px; }
 .ghsa-chevron { width: 16px; height: 16px; color: var(--fg-faint); transition: transform .15s; flex: 0 0 auto; }
@@ -2581,6 +2591,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.13.0',
+    date: '2026-12-12',
+    highlights: [
+      '分组已选计数与一键清空：每个规则分组标题右侧显示本组已选条件数，并可直接「清空」本组，其他分组不受影响。',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-12',
     highlights: [
@@ -3829,6 +3846,16 @@ function mountAssistant(options) {
     return line;
   }
 
+  function clearGroup(st, items) {
+    (items || []).forEach((it) => {
+      delete st.quals[it.key];
+      if (st.negated) delete st.negated[it.key];
+      if (st._negValues) delete st._negValues[it.key];
+    });
+    renderBody();
+    updatePreview();
+  }
+
   function renderGroup(group, st) {
     if (!st._open) st._open = {};
     // default open if configured, or if it already contains an active value
@@ -3840,7 +3867,18 @@ function mountAssistant(options) {
       document.createTextNode(group.title),
       group.desc ? h('span', { class: 'ghsa-group-desc', text: group.desc }) : null,
     ]);
-    const head = h('div', { class: 'ghsa-group-head', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false' }, [chev, title]);
+    const groupActive = (group.items || []).filter((it) => isItemActive(st, it)
+      || (st.negated && st.negated[it.key])
+      || (st._negValues && st._negValues[it.key] && st._negValues[it.key].length)).length;
+    const headChildren = [chev, title];
+    if (groupActive) headChildren.push(h('span', { class: 'ghsa-group-count', title: '本组已选条件数', text: String(groupActive) }));
+    if (groupActive) {
+      headChildren.push(h('button', {
+        class: 'ghsa-group-clear', type: 'button', title: '清空本组条件',
+        onclick: (e) => { e.stopPropagation(); clearGroup(st, group.items); },
+      }, ['清空']));
+    }
+    const head = h('div', { class: 'ghsa-group-head', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false' }, headChildren);
     const toggle = () => {
       const now = wrap.classList.toggle('open');
       head.setAttribute('aria-expanded', now ? 'true' : 'false');

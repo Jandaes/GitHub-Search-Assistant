@@ -1093,6 +1093,16 @@ export function mountAssistant(options) {
     return line;
   }
 
+  function clearGroup(st, items) {
+    (items || []).forEach((it) => {
+      delete st.quals[it.key];
+      if (st.negated) delete st.negated[it.key];
+      if (st._negValues) delete st._negValues[it.key];
+    });
+    renderBody();
+    updatePreview();
+  }
+
   function renderGroup(group, st) {
     if (!st._open) st._open = {};
     // default open if configured, or if it already contains an active value
@@ -1104,7 +1114,18 @@ export function mountAssistant(options) {
       document.createTextNode(group.title),
       group.desc ? h('span', { class: 'ghsa-group-desc', text: group.desc }) : null,
     ]);
-    const head = h('div', { class: 'ghsa-group-head', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false' }, [chev, title]);
+    const groupActive = (group.items || []).filter((it) => isItemActive(st, it)
+      || (st.negated && st.negated[it.key])
+      || (st._negValues && st._negValues[it.key] && st._negValues[it.key].length)).length;
+    const headChildren = [chev, title];
+    if (groupActive) headChildren.push(h('span', { class: 'ghsa-group-count', title: '本组已选条件数', text: String(groupActive) }));
+    if (groupActive) {
+      headChildren.push(h('button', {
+        class: 'ghsa-group-clear', type: 'button', title: '清空本组条件',
+        onclick: (e) => { e.stopPropagation(); clearGroup(st, group.items); },
+      }, ['清空']));
+    }
+    const head = h('div', { class: 'ghsa-group-head', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false' }, headChildren);
     const toggle = () => {
       const now = wrap.classList.toggle('open');
       head.setAttribute('aria-expanded', now ? 'true' : 'false');

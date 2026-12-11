@@ -883,3 +883,26 @@ test('Ctrl/Cmd+Enter opens the search in a new tab', () => {
   assert.match(opened, /q=cats/);
   assert.match(opened, /type=repositories/);
 });
+
+test('each rule group shows an active count and can be cleared independently', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const groupByTitle = (t) => [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf(t) !== -1);
+
+  groupByTitle('数据指标').querySelector('.ghsa-group-head')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  const group = groupByTitle('数据指标');
+  assert.equal(group.querySelector('.ghsa-group-count').textContent, '1', 'count badge shows 1');
+  const clear = group.querySelector('.ghsa-group-clear');
+  assert.ok(clear, 'clear button shown');
+  clear.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  assert.doesNotMatch(shadow.querySelector('.ghsa-preview-code').textContent, /stars:/, 'stars cleared');
+  assert.equal(groupByTitle('数据指标').querySelector('.ghsa-group-count'), null, 'badge hidden after clear');
+});

@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.13.0',
+    date: '2026-12-12',
+    highlights: [
+      '分组已选计数与一键清空：每个规则分组标题右侧显示本组已选条件数，并可直接「清空」本组，其他分组不受影响。',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-12',
     highlights: [
