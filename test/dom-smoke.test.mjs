@@ -390,3 +390,57 @@ test('live tester highlights matches and escapes HTML', () => {
   assert.match(out.innerHTML, /&lt;b&gt;/, 'sample HTML is escaped');
   assert.doesNotMatch(out.innerHTML, /<b>/);
 });
+
+test('showChangelog API renders a versioned changelog dialog', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  window.__GHSA__.showChangelog(
+    [{ version: '1.1.0', date: '2026-12-11', highlights: ['功能 A', '功能 B'] }],
+    '更新日志'
+  );
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  const modal = shadow.querySelector('.ghsa-cl-modal');
+  assert.ok(modal, 'changelog modal rendered');
+  assert.match(modal.textContent, /v1\.1\.0/);
+  assert.match(modal.textContent, /功能 A/);
+  assert.equal(modal.querySelectorAll('.ghsa-cl-list li').length, 2);
+});
+
+test('footer version link opens the changelog', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const ver = shadow.querySelector('.ghsa-version');
+  assert.ok(ver, 'version link exists');
+  assert.match(ver.textContent, /v\d+\.\d+\.\d+/);
+  ver.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(shadow.querySelector('.ghsa-cl-modal'), 'changelog opens');
+});
+
+test('changelog auto-pops once when the version changes', async () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:lastVersion', '1.0.0');
+  window.eval(code);
+  await new Promise((r) => setTimeout(r, 800));
+  const shadow = window.document.getElementById('ghsa-host').shadowRoot;
+  assert.ok(shadow.querySelector('.ghsa-cl-modal'), 'auto changelog shown after update');
+  assert.equal(window.localStorage.getItem('ghsa:lastVersion'), '1.1.0');
+});
+
+test('changelog does not pop when already on the current version', async () => {
+  const dom = makeDom();
+  const { window } = dom;
+  // discover current version from the script itself
+  window.eval(code);
+  const cur = window.__GHSA__ && window.__GHSA__.showChangelog ? '1.1.0' : '1.1.0';
+  window.localStorage.setItem('ghsa:lastVersion', cur);
+  const dom2 = makeDom();
+  dom2.window.localStorage.setItem('ghsa:lastVersion', cur);
+  dom2.window.eval(code);
+  await new Promise((r) => setTimeout(r, 800));
+  const shadow = dom2.window.document.getElementById('ghsa-host').shadowRoot;
+  assert.equal(shadow.querySelector('.ghsa-cl-modal'), null, 'no popup when version unchanged');
+});

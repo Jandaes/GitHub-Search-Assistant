@@ -7,9 +7,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = __dirname;
 
-const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'ui.js', 'main.js'];
+const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'changelog.js', 'ui.js', 'main.js'];
 
-let body = '';
+const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+const version = pkg.version || '1.0.0';
+
+// Expose the running version inside the bundle (used by the changelog popup).
+let body = `const APP_VERSION = ${JSON.stringify(version)};\n`;
 for (const file of ORDER) {
   let code = readFileSync(resolve(root, 'src', file), 'utf8');
   // strip ES module lines – everything runs in one shared IIFE scope
@@ -18,9 +22,6 @@ for (const file of ORDER) {
   // drop leftover module-only comments markers are fine
   body += `\n// ================= src/${file} =================\n` + code.trim() + '\n';
 }
-
-const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
-const version = pkg.version || '1.0.0';
 
 const banner = `// ==UserScript==
 // @name         GitHub 搜索助手 · 可视化高级搜索

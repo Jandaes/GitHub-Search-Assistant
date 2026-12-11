@@ -174,7 +174,13 @@ export function mountAssistant(options) {
       rel: 'noopener noreferrer',
       text: '查看官方语法文档 ↗',
     });
-    const hint = h('div', { class: 'ghsa-hint' }, [docsLink]);
+    const ver = (typeof APP_VERSION !== 'undefined' && APP_VERSION) ? APP_VERSION : ((typeof CHANGELOG !== 'undefined' && CHANGELOG[0] && CHANGELOG[0].version) || '');
+    const versionLink = h('a', { class: 'ghsa-version', href: '#', title: '查看更新日志', text: ver ? ('v' + ver) : '更新日志' });
+    versionLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      openChangelog((typeof CHANGELOG !== 'undefined' ? CHANGELOG : []), '更新日志');
+    });
+    const hint = h('div', { class: 'ghsa-hint' }, [docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink]);
 
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,
@@ -936,6 +942,61 @@ export function mountAssistant(options) {
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
   }
 
+  // ---------- changelog dialog ----------
+  function openChangelog(entries, title) {
+    entries = (Array.isArray(entries) && entries.length) ? entries : (typeof CHANGELOG !== 'undefined' ? CHANGELOG : []);
+    if (!entries.length) return;
+    const overlay = h('div', { class: 'ghsa-overlay ghsa-cl-overlay' });
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeCl(); });
+    const modal = h('div', { class: 'ghsa-modal ghsa-cl-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '更新日志' });
+
+    function closeCl() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onClKey, true);
+    }
+    function onClKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeCl(); } }
+    document.addEventListener('keydown', onClKey, true);
+
+    const header = h('div', { class: 'ghsa-header' }, [
+      h('div', { class: 'ghsa-logo', html: ICONS.github }),
+      h('div', { class: 'ghsa-heading' }, [
+        h('h2', { class: 'ghsa-title', text: title || '更新日志' }),
+        h('p', { class: 'ghsa-subtitle', text: '以下是最近的版本更新内容' }),
+      ]),
+      h('button', { class: 'ghsa-close', title: '关闭 (Esc)', 'aria-label': '关闭', onclick: closeCl }, [svg('close')]),
+    ]);
+
+    const body = h('div', { class: 'ghsa-cl-body' });
+    entries.forEach((en) => {
+      const item = h('div', { class: 'ghsa-cl-entry' });
+      item.appendChild(h('div', { class: 'ghsa-cl-head' }, [
+        h('span', { class: 'ghsa-cl-ver', text: 'v' + en.version }),
+        en.date ? h('span', { class: 'ghsa-cl-date', text: en.date }) : null,
+      ]));
+      const ul = h('ul', { class: 'ghsa-cl-list' });
+      (en.highlights || []).forEach((t) => ul.appendChild(h('li', { text: t })));
+      item.appendChild(ul);
+      body.appendChild(item);
+    });
+
+    const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      h('a', {
+        class: 'ghsa-cl-link',
+        href: 'https://github.com/Jandaes/GitHub-Search-Assistant/blob/main/CHANGELOG.md',
+        target: '_blank', rel: 'noopener noreferrer', text: '查看完整更新日志 ↗',
+      }),
+      h('div', { class: 'ghsa-spacer' }),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeCl }, ['我知道了']),
+    ]);
+
+    modal.appendChild(header);
+    modal.appendChild(body);
+    modal.appendChild(footer);
+    overlay.appendChild(modal);
+    root.appendChild(overlay);
+    setTimeout(() => { const b = modal.querySelector('.ghsa-btn-primary'); if (b) b.focus(); }, 0);
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
@@ -974,6 +1035,7 @@ export function mountAssistant(options) {
       return (t && t.sort && t.sort.param) ? t.sort.param : 's';
     },
     getQuery,
+    showChangelog: (entries, title) => openChangelog(entries, title),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);

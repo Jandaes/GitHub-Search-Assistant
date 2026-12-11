@@ -412,6 +412,23 @@ select.ghsa-connector { appearance: none; }
 .ghsa-rb-out mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
 .ghsa-rb-count { font: 600 11px var(--sans); color: var(--accent); }
 
+/* ---------- changelog dialog ---------- */
+.ghsa-version { color: var(--accent); cursor: pointer; }
+.ghsa-sep { color: var(--fg-faint); }
+.ghsa-cl-overlay { z-index: 2147483647; align-items: center; padding-top: 8vh; }
+.ghsa-cl-modal { width: min(640px, 100%); max-height: 84vh; }
+.ghsa-cl-body { padding: 14px 18px; overflow-y: auto; }
+.ghsa-cl-entry { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.ghsa-cl-entry:last-child { border-bottom: 0; }
+.ghsa-cl-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.ghsa-cl-ver { font: 700 13px var(--mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; }
+.ghsa-cl-date { font-size: 11.5px; color: var(--fg-faint); }
+.ghsa-cl-list { margin: 0; padding-left: 18px; }
+.ghsa-cl-list li { font-size: 12.5px; line-height: 1.7; color: var(--fg); }
+.ghsa-cl-footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-subtle); }
+.ghsa-cl-link { font-size: 12px; color: var(--accent); text-decoration: none; }
+.ghsa-cl-link:hover { text-decoration: underline; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }

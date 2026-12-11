@@ -189,6 +189,27 @@
 
     window.__GHSA__ = assistant;
     try { console.info('[GitHub 搜索助手] 已加载。点击 GitHub 搜索框或按 / 打开。'); } catch (e) {}
+    maybeShowChangelog();
+  }
+
+  // Show the "what's new" dialog once per version change.
+  function maybeShowChangelog() {
+    try {
+      const KEY = 'ghsa:lastVersion';
+      const cur = (typeof currentVersion === 'function') ? currentVersion()
+        : ((typeof APP_VERSION !== 'undefined' && APP_VERSION) ? APP_VERSION : '');
+      if (!cur) return;
+      let last = null;
+      try { last = window.localStorage.getItem(KEY); } catch (e) { last = null; }
+      if (last === cur) return;
+      let entries = [];
+      try { entries = (typeof entriesToShow === 'function') ? entriesToShow(last, cur) : []; } catch (e) { entries = []; }
+      if (entries.length) {
+        const title = last ? ('已更新到 v' + cur) : ('欢迎使用 v' + cur + ' · 更新内容');
+        setTimeout(() => { try { assistant.showChangelog(entries, title); } catch (e) {} }, 600);
+      }
+      try { window.localStorage.setItem(KEY, cur); } catch (e) {}
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {

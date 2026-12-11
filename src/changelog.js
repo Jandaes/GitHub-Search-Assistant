@@ -1,0 +1,61 @@
+// ===== changelog.js =====
+// Version history used by the "what's new" dialog. Keep newest first.
+// The running version comes from package.json (injected as APP_VERSION by
+// build.mjs); this list is only the human-facing notes.
+
+export const CHANGELOG = [
+  {
+    version: '1.1.0',
+    date: '2026-12-11',
+    highlights: [
+      '新增「可视化正则编辑器」：切到「正则」自动展开，鼠标按「片段 + 次数」拼装，带常用正则预设与示例高亮测试，不懂正则也能用。',
+      '搜索后再次点击搜索框会自动回填上次的搜索条件（关键词、限定符、排除项、排序均可还原）。',
+      '新增「软件包」搜索类型（共 12 种），并补齐 Gist / 讨论 / 用户 / 提交 / Wiki 等官方限定符。',
+      '在仓库页 / 组织页打开时自动带入当前范围（repo: / org:），底部显示「N 项条件」，新增移动端自适应布局。',
+      '修复：面板内输入字母被 GitHub 快捷键吞掉、手改框输入即关闭/抢焦点、reason:"not planned" 缺引号、fullname 空格值等。',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-11-26',
+    highlights: [
+      '首个版本：点击 GitHub 搜索框弹出可视化面板，覆盖仓库/代码/Issues/PR 等搜索类型。',
+      '实时查询预览、普通/精确/正则关键词、AND/OR/NOT、规则排除、深浅色自适应、Shadow DOM 样式隔离。',
+    ],
+  },
+];
+
+/** Semver-ish compare. Returns 1 if a>b, -1 if a<b, 0 if equal. */
+export function compareVersions(a, b) {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
+
+export function currentVersion() {
+  if (typeof APP_VERSION !== 'undefined' && APP_VERSION) return APP_VERSION;
+  return (CHANGELOG[0] && CHANGELOG[0].version) || '0.0.0';
+}
+
+/**
+ * Entries worth showing: when there's no previous version (first run of a
+ * versioned build) show only the latest notes; otherwise every version newer
+ * than lastVersion up to current.
+ */
+export function entriesToShow(lastVersion, current) {
+  const cur = current || currentVersion();
+  if (!lastVersion) {
+    const latest = CHANGELOG.find((e) => e.version === cur) || CHANGELOG[0];
+    return latest ? [latest] : [];
+  }
+  return CHANGELOG.filter((e) => (
+    compareVersions(e.version, lastVersion) > 0 && compareVersions(e.version, cur) <= 0
+  ));
+}

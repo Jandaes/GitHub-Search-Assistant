@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.0.0
+// @version      1.1.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -23,6 +23,7 @@
 
 (function () {
   'use strict';
+const APP_VERSION = "1.1.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -438,6 +439,23 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-rb-out mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
 .ghsa-rb-count { font: 600 11px var(--sans); color: var(--accent); }
+
+/* ---------- changelog dialog ---------- */
+.ghsa-version { color: var(--accent); cursor: pointer; }
+.ghsa-sep { color: var(--fg-faint); }
+.ghsa-cl-overlay { z-index: 2147483647; align-items: center; padding-top: 8vh; }
+.ghsa-cl-modal { width: min(640px, 100%); max-height: 84vh; }
+.ghsa-cl-body { padding: 14px 18px; overflow-y: auto; }
+.ghsa-cl-entry { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.ghsa-cl-entry:last-child { border-bottom: 0; }
+.ghsa-cl-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.ghsa-cl-ver { font: 700 13px var(--mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; }
+.ghsa-cl-date { font-size: 11.5px; color: var(--fg-faint); }
+.ghsa-cl-list { margin: 0; padding-left: 18px; }
+.ghsa-cl-list li { font-size: 12.5px; line-height: 1.7; color: var(--fg); }
+.ghsa-cl-footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-subtle); }
+.ghsa-cl-link { font-size: 12px; color: var(--accent); text-decoration: none; }
+.ghsa-cl-link:hover { text-decoration: underline; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
@@ -1983,6 +2001,69 @@ function testRegex(pattern, text) {
   return { ok: true, count, html: out };
 }
 
+// ================= src/changelog.js =================
+// ===== changelog.js =====
+// Version history used by the "what's new" dialog. Keep newest first.
+// The running version comes from package.json (injected as APP_VERSION by
+// build.mjs); this list is only the human-facing notes.
+
+const CHANGELOG = [
+  {
+    version: '1.1.0',
+    date: '2026-12-11',
+    highlights: [
+      '新增「可视化正则编辑器」：切到「正则」自动展开，鼠标按「片段 + 次数」拼装，带常用正则预设与示例高亮测试，不懂正则也能用。',
+      '搜索后再次点击搜索框会自动回填上次的搜索条件（关键词、限定符、排除项、排序均可还原）。',
+      '新增「软件包」搜索类型（共 12 种），并补齐 Gist / 讨论 / 用户 / 提交 / Wiki 等官方限定符。',
+      '在仓库页 / 组织页打开时自动带入当前范围（repo: / org:），底部显示「N 项条件」，新增移动端自适应布局。',
+      '修复：面板内输入字母被 GitHub 快捷键吞掉、手改框输入即关闭/抢焦点、reason:"not planned" 缺引号、fullname 空格值等。',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-11-26',
+    highlights: [
+      '首个版本：点击 GitHub 搜索框弹出可视化面板，覆盖仓库/代码/Issues/PR 等搜索类型。',
+      '实时查询预览、普通/精确/正则关键词、AND/OR/NOT、规则排除、深浅色自适应、Shadow DOM 样式隔离。',
+    ],
+  },
+];
+
+/** Semver-ish compare. Returns 1 if a>b, -1 if a<b, 0 if equal. */
+function compareVersions(a, b) {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
+
+function currentVersion() {
+  if (typeof APP_VERSION !== 'undefined' && APP_VERSION) return APP_VERSION;
+  return (CHANGELOG[0] && CHANGELOG[0].version) || '0.0.0';
+}
+
+/**
+ * Entries worth showing: when there's no previous version (first run of a
+ * versioned build) show only the latest notes; otherwise every version newer
+ * than lastVersion up to current.
+ */
+function entriesToShow(lastVersion, current) {
+  const cur = current || currentVersion();
+  if (!lastVersion) {
+    const latest = CHANGELOG.find((e) => e.version === cur) || CHANGELOG[0];
+    return latest ? [latest] : [];
+  }
+  return CHANGELOG.filter((e) => (
+    compareVersions(e.version, lastVersion) > 0 && compareVersions(e.version, cur) <= 0
+  ));
+}
+
 // ================= src/ui.js =================
 // ===== ui.js =====
 // Builds the modal UI inside a Shadow DOM and wires it to the query builder.
@@ -2160,7 +2241,13 @@ function mountAssistant(options) {
       rel: 'noopener noreferrer',
       text: '查看官方语法文档 ↗',
     });
-    const hint = h('div', { class: 'ghsa-hint' }, [docsLink]);
+    const ver = (typeof APP_VERSION !== 'undefined' && APP_VERSION) ? APP_VERSION : ((typeof CHANGELOG !== 'undefined' && CHANGELOG[0] && CHANGELOG[0].version) || '');
+    const versionLink = h('a', { class: 'ghsa-version', href: '#', title: '查看更新日志', text: ver ? ('v' + ver) : '更新日志' });
+    versionLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      openChangelog((typeof CHANGELOG !== 'undefined' ? CHANGELOG : []), '更新日志');
+    });
+    const hint = h('div', { class: 'ghsa-hint' }, [docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink]);
 
     const actions = h('div', { class: 'ghsa-actions' }, [
       hint,
@@ -2922,6 +3009,61 @@ function mountAssistant(options) {
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
   }
 
+  // ---------- changelog dialog ----------
+  function openChangelog(entries, title) {
+    entries = (Array.isArray(entries) && entries.length) ? entries : (typeof CHANGELOG !== 'undefined' ? CHANGELOG : []);
+    if (!entries.length) return;
+    const overlay = h('div', { class: 'ghsa-overlay ghsa-cl-overlay' });
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeCl(); });
+    const modal = h('div', { class: 'ghsa-modal ghsa-cl-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '更新日志' });
+
+    function closeCl() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onClKey, true);
+    }
+    function onClKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeCl(); } }
+    document.addEventListener('keydown', onClKey, true);
+
+    const header = h('div', { class: 'ghsa-header' }, [
+      h('div', { class: 'ghsa-logo', html: ICONS.github }),
+      h('div', { class: 'ghsa-heading' }, [
+        h('h2', { class: 'ghsa-title', text: title || '更新日志' }),
+        h('p', { class: 'ghsa-subtitle', text: '以下是最近的版本更新内容' }),
+      ]),
+      h('button', { class: 'ghsa-close', title: '关闭 (Esc)', 'aria-label': '关闭', onclick: closeCl }, [svg('close')]),
+    ]);
+
+    const body = h('div', { class: 'ghsa-cl-body' });
+    entries.forEach((en) => {
+      const item = h('div', { class: 'ghsa-cl-entry' });
+      item.appendChild(h('div', { class: 'ghsa-cl-head' }, [
+        h('span', { class: 'ghsa-cl-ver', text: 'v' + en.version }),
+        en.date ? h('span', { class: 'ghsa-cl-date', text: en.date }) : null,
+      ]));
+      const ul = h('ul', { class: 'ghsa-cl-list' });
+      (en.highlights || []).forEach((t) => ul.appendChild(h('li', { text: t })));
+      item.appendChild(ul);
+      body.appendChild(item);
+    });
+
+    const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      h('a', {
+        class: 'ghsa-cl-link',
+        href: 'https://github.com/Jandaes/GitHub-Search-Assistant/blob/main/CHANGELOG.md',
+        target: '_blank', rel: 'noopener noreferrer', text: '查看完整更新日志 ↗',
+      }),
+      h('div', { class: 'ghsa-spacer' }),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeCl }, ['我知道了']),
+    ]);
+
+    modal.appendChild(header);
+    modal.appendChild(body);
+    modal.appendChild(footer);
+    overlay.appendChild(modal);
+    root.appendChild(overlay);
+    setTimeout(() => { const b = modal.querySelector('.ghsa-btn-primary'); if (b) b.focus(); }, 0);
+  }
+
   function close() {
     if (!overlayEl) return;
     overlayEl.style.display = 'none';
@@ -2960,6 +3102,7 @@ function mountAssistant(options) {
       return (t && t.sort && t.sort.param) ? t.sort.param : 's';
     },
     getQuery,
+    showChangelog: (entries, title) => openChangelog(entries, title),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);
@@ -3160,6 +3303,27 @@ function mountAssistant(options) {
 
     window.__GHSA__ = assistant;
     try { console.info('[GitHub 搜索助手] 已加载。点击 GitHub 搜索框或按 / 打开。'); } catch (e) {}
+    maybeShowChangelog();
+  }
+
+  // Show the "what's new" dialog once per version change.
+  function maybeShowChangelog() {
+    try {
+      const KEY = 'ghsa:lastVersion';
+      const cur = (typeof currentVersion === 'function') ? currentVersion()
+        : ((typeof APP_VERSION !== 'undefined' && APP_VERSION) ? APP_VERSION : '');
+      if (!cur) return;
+      let last = null;
+      try { last = window.localStorage.getItem(KEY); } catch (e) { last = null; }
+      if (last === cur) return;
+      let entries = [];
+      try { entries = (typeof entriesToShow === 'function') ? entriesToShow(last, cur) : []; } catch (e) { entries = []; }
+      if (entries.length) {
+        const title = last ? ('已更新到 v' + cur) : ('欢迎使用 v' + cur + ' · 更新内容');
+        setTimeout(() => { try { assistant.showChangelog(entries, title); } catch (e) {} }, 600);
+      }
+      try { window.localStorage.setItem(KEY, cur); } catch (e) {}
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {
