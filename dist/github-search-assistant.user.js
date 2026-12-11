@@ -158,6 +158,34 @@ const CSS = `
 }
 .ghsa-restored::before { content: '✓'; font-weight: 700; }
 
+/* current-page scope bar */
+.ghsa-scope {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 12px;
+}
+.ghsa-scope-label { font-weight: 600; flex: 0 0 auto; }
+.ghsa-scope-value {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 2px 7px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ghsa-scope-clear {
+  margin-left: auto; flex: 0 0 auto; font-family: var(--sans); font-size: 11.5px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted);
+  border-radius: 6px; padding: 3px 8px; cursor: pointer;
+}
+.ghsa-scope-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+/* active-condition counter */
+.ghsa-count {
+  flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--fg-muted);
+  background: var(--bg-inset); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+}
+.ghsa-count.empty { color: var(--fg-faint); }
+
 /* keyword area */
 .ghsa-keywords {
   border: 1px solid var(--border); border-radius: var(--radius-sm);
@@ -334,12 +362,37 @@ select.ghsa-connector { appearance: none; }
 
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 640px) {
+  .ghsa-overlay { padding: 2vh 6px 6px; }
+  .ghsa-modal { max-height: 96vh; border-radius: 12px; }
+  .ghsa-header { padding: 12px 12px 10px; gap: 10px; }
+  .ghsa-subtitle { display: none; }
+  .ghsa-body { padding: 12px 12px 2px; }
+  .ghsa-footer { padding: 10px 12px 12px; }
+  .ghsa-field { flex-direction: column; gap: 6px; }
+  .ghsa-field-label { flex: none; padding-top: 0; }
+  .ghsa-field-control { width: 100%; }
+  .ghsa-preview { flex-wrap: wrap; }
+  .ghsa-preview-code { flex: 1 1 100%; order: 3; }
+  .ghsa-kw-row { flex-wrap: wrap; }
+  .ghsa-kw-input { flex: 1 1 100%; }
+  .ghsa-tabs { padding: 8px; }
+  .ghsa-actions { justify-content: stretch; }
+  .ghsa-actions .ghsa-btn { flex: 1 1 auto; justify-content: center; }
+}
 `;
 
 // ================= src/qualifiers.js =================
 // ===== qualifiers.js =====
-// Declarative dataset describing every search type and its qualifiers.
+// Declarative dataset describing every GitHub search type and its qualifiers.
 // Schema is defined in SPEC.md. Values are rendered by query-builder.js.
+//
+// Coverage is aligned with the official docs:
+//   /search-github/searching-on-github/* (repos, code, issues/PR, discussions,
+//   users, commits, topics, marketplace, packages, wikis, gists)
+//   /search-github/getting-started-with-searching-on-github/sorting-search-results
 
 const LANGUAGES = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'Go', 'Rust', 'C', 'C++', 'C#',
@@ -347,33 +400,34 @@ const LANGUAGES = [
   'SCSS', 'Vue', 'Dart', 'Lua', 'Perl', 'Haskell', 'Elixir', 'Erlang', 'Clojure',
   'Objective-C', 'R', 'Julia', 'Matlab', 'Groovy', 'Zig', 'Nim', 'OCaml', 'Lisp',
   'Assembly', 'Dockerfile', 'Makefile', 'Vim script', 'Jupyter Notebook', 'TeX',
+  'CoffeeScript', 'PureScript', 'Elm', 'Gleam', 'Solidity', 'Tcl', 'Verilog',
+  'VHDL', 'Fortran', 'COBOL', 'Prolog', 'Scheme', 'Racket', 'Awk', 'Less', 'Stylus',
 ];
 
-const LICENSES = [
-  { value: 'mit', label: 'MIT' },
-  { value: 'apache-2.0', label: 'Apache-2.0' },
-  { value: 'gpl-3.0', label: 'GPL-3.0' },
-  { value: 'gpl-2.0', label: 'GPL-2.0' },
-  { value: 'lgpl-3.0', label: 'LGPL-3.0' },
-  { value: 'agpl-3.0', label: 'AGPL-3.0' },
-  { value: 'mpl-2.0', label: 'MPL-2.0' },
-  { value: 'bsd-3-clause', label: 'BSD-3-Clause' },
-  { value: 'bsd-2-clause', label: 'BSD-2-Clause' },
-  { value: 'isc', label: 'ISC' },
-  { value: 'unlicense', label: 'Unlicense' },
-  { value: 'cc0-1.0', label: 'CC0-1.0' },
-  { value: 'epl-2.0', label: 'EPL-2.0' },
+// GitHub license search keywords (SPDX-ish). The field is a free-text combo so
+// anything not in this suggestion list can still be typed.
+const LICENSE_KEYWORDS = [
+  'mit', 'apache-2.0', 'gpl-3.0', 'gpl-2.0', 'lgpl-3.0', 'lgpl-2.1', 'agpl-3.0',
+  'mpl-2.0', 'bsd-3-clause', 'bsd-2-clause', 'bsd-3-clause-clear', 'isc', 'unlicense',
+  'cc0-1.0', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc-by-3.0', 'cc-by-sa-3.0', 'epl-2.0',
+  'epl-1.0', 'artistic-2.0', 'ofl-1.1', 'ofl-1.0', 'wtfpl', 'zlib', 'ms-pl', 'ms-rl',
+  'postgresql', 'eupl-1.1', 'eupl-1.2', 'apsl-2.0', 'bsl-1.0', 'ncsa', 'cecill-2.1',
+  'odbl-1.0', 'openssl', 'php-3.0', 'python-2.0', 'vim', 'zpl-2.1', 'x11', 'json',
+  'libpng-2.0', 'sleepycat', 'sgi-b-2.0', 'hpnd', 'ijg', '0bsd', 'mit-0', 'upl-1.0',
 ];
 
 const langOptions = LANGUAGES.map((l) => ({ value: l, label: l }));
+const licenseOptions = LICENSE_KEYWORDS.map((l) => ({ value: l, label: l }));
 
-const OP_OPTIONS = [
-  { value: '>', label: '大于 >' },
-  { value: '>=', label: '大于等于 >=' },
-  { value: '<', label: '小于 <' },
-  { value: '<=', label: '小于等于 <=' },
-  { value: '=', label: '精确 =' },
-  { value: 'range', label: '区间 a..b' },
+const REACTIONS = [
+  { key: 'reactionsPlus1', qualifier: 'reactions-+1', label: '👍 (+1)' },
+  { key: 'reactionsMinus1', qualifier: 'reactions--1', label: '👎 (-1)' },
+  { key: 'reactionsSmile', qualifier: 'reactions-smile', label: '😄 笑脸' },
+  { key: 'reactionsTada', qualifier: 'reactions-tada', label: '🎉 欢呼' },
+  { key: 'reactionsHeart', qualifier: 'reactions-heart', label: '❤️ 爱心' },
+  { key: 'reactionsRocket', qualifier: 'reactions-rocket', label: '🚀 火箭' },
+  { key: 'reactionsEyes', qualifier: 'reactions-eyes', label: '👀 眼睛' },
+  { key: 'reactionsThinking', qualifier: 'reactions-thinking_face', label: '🤔 思考' },
 ];
 
 // ---------- shared block builders ----------
@@ -397,6 +451,19 @@ function languageBlock() {
     title: '语言',
     items: [
       { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 JavaScript', allowNegate: true },
+    ],
+  };
+}
+
+function visibilityItem(keyPrefix) {
+  return {
+    key: keyPrefix || 'visibility',
+    label: '可见性 is:',
+    kind: 'select',
+    qualifier: 'is',
+    options: [
+      { value: 'public', label: '公开 public' },
+      { value: 'private', label: '私有 private' },
     ],
   };
 }
@@ -427,6 +494,16 @@ function issueGroups() {
         { key: 'isQueued', label: '合并队列 (is:queued)', kind: 'toggle', qualifier: 'is', value: 'queued' },
         { key: 'isDraft', label: '草稿 (is:draft)', kind: 'toggle', qualifier: 'is', value: 'draft' },
         { key: 'isArchived', label: '已归档 (is:archived)', kind: 'toggle', qualifier: 'is', value: 'archived' },
+        { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+        {
+          key: 'reason', label: '关闭原因 reason:', kind: 'select', qualifier: 'reason',
+          options: [
+            { value: 'completed', label: '已完成 completed' },
+            { value: 'not planned', label: '未计划 not planned' },
+            { value: 'reopened', label: '重新打开 reopened' },
+          ],
+        },
+        visibilityItem('visibility'),
       ],
     },
     {
@@ -481,9 +558,8 @@ function issueGroups() {
       items: [
         { key: 'comments', label: '评论数 comments:', kind: 'number', qualifier: 'comments', opDefault: '>' },
         { key: 'interactions', label: '交互数 interactions:', kind: 'number', qualifier: 'interactions', opDefault: '>' },
-        { key: 'reactions', label: '反应数 reactions:', kind: 'number', qualifier: 'reactions', opDefault: '>' },
-        { key: 'reactionsPlus1', label: '👍 reactions-+1:', kind: 'number', qualifier: 'reactions-+1', opDefault: '>' },
-        { key: 'reactionsHeart', label: '❤️ reactions-heart:', kind: 'number', qualifier: 'reactions-heart', opDefault: '>' },
+        { key: 'reactions', label: '反应总数 reactions:', kind: 'number', qualifier: 'reactions', opDefault: '>' },
+        ...REACTIONS.map((r) => ({ key: r.key, label: `${r.label} ${r.qualifier}:`, kind: 'number', qualifier: r.qualifier, opDefault: '>' })),
       ],
     },
     {
@@ -583,7 +659,7 @@ const SEARCH_TYPES = [
         title: '主题与许可',
         items: [
           { key: 'topic', label: '主题 topic:', kind: 'text', qualifier: 'topic', placeholder: '如 react', allowNegate: true },
-          { key: 'license', label: '许可 license:', kind: 'select', qualifier: 'license', options: LICENSES, allowNegate: true },
+          { key: 'license', label: '许可 license:', kind: 'combo', qualifier: 'license', options: licenseOptions, placeholder: '如 mit / apache-2.0', allowNegate: true },
         ],
       },
       {
@@ -596,19 +672,16 @@ const SEARCH_TYPES = [
               { value: 'true', label: '包含 fork (fork:true)' },
               { value: 'only', label: '仅 fork (fork:only)' },
             ],
+            allowNegate: true,
           },
-          {
-            key: 'visibility', label: '可见性 is:', kind: 'select', qualifier: 'is',
-            options: [
-              { value: 'public', label: '公开' },
-              { value: 'private', label: '私有' },
-            ],
-          },
-          { key: 'archived', label: '已归档 (archived:true)', kind: 'toggle', qualifier: 'archived', value: 'true' },
-          { key: 'mirror', label: '镜像 (mirror:true)', kind: 'toggle', qualifier: 'mirror', value: 'true' },
-          { key: 'template', label: '模板 (template:true)', kind: 'toggle', qualifier: 'template', value: 'true' },
+          visibilityItem('visibility'),
+          { key: 'archived', label: '已归档 (archived:true)', kind: 'toggle', qualifier: 'archived', value: 'true', allowNegate: true },
+          { key: 'mirror', label: '镜像 (mirror:true)', kind: 'toggle', qualifier: 'mirror', value: 'true', allowNegate: true },
+          { key: 'template', label: '模板 (template:true)', kind: 'toggle', qualifier: 'template', value: 'true', allowNegate: true },
           { key: 'sponsorable', label: '可赞助 (is:sponsorable)', kind: 'toggle', qualifier: 'is', value: 'sponsorable' },
           { key: 'fundingFile', label: '含赞助文件 (has:funding-file)', kind: 'toggle', qualifier: 'has', value: 'funding-file' },
+          { key: 'deployable', label: '可部署 (deployable:true)', kind: 'toggle', qualifier: 'deployable', value: 'true' },
+          { key: 'deployed', label: '已部署 (deployed:true)', kind: 'toggle', qualifier: 'deployed', value: 'true' },
         ],
       },
       {
@@ -640,10 +713,11 @@ const SEARCH_TYPES = [
       languageBlock(),
       {
         id: 'path',
-        title: '路径与符号',
+        title: '路径、符号与内容',
         items: [
           { key: 'pathText', label: '路径 path:', kind: 'text', qualifier: 'path', placeholder: '如 src/**/*.js 或 /README\\.md$/', help: '支持 glob 与正则' },
           { key: 'symbol', label: '符号 symbol:', kind: 'text', qualifier: 'symbol', placeholder: '函数 / 类名，支持正则' },
+          { key: 'content', label: '仅内容 content:', kind: 'text', qualifier: 'content', placeholder: '只匹配文件内容，不含路径' },
         ],
       },
       {
@@ -711,7 +785,7 @@ const SEARCH_TYPES = [
     groups: [
       {
         id: 'status',
-        title: '状态',
+        title: '状态与类型',
         open: true,
         items: [
           {
@@ -719,6 +793,10 @@ const SEARCH_TYPES = [
             options: [{ value: 'open', label: '打开 open' }, { value: 'closed', label: '关闭 closed' }],
           },
           { key: 'answered', label: '已回答 (is:answered)', kind: 'toggle', qualifier: 'is', value: 'answered' },
+          { key: 'unanswered', label: '未回答 (is:unanswered)', kind: 'toggle', qualifier: 'is', value: 'unanswered' },
+          { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+          { key: 'isUnlocked', label: '未锁定 (is:unlocked)', kind: 'toggle', qualifier: 'is', value: 'unlocked' },
+          visibilityItem('visibility'),
         ],
       },
       {
@@ -733,13 +811,22 @@ const SEARCH_TYPES = [
       },
       ownerBlock(),
       {
+        id: 'people',
+        title: '相关人员',
+        items: [
+          { key: 'author', label: '作者 author:', kind: 'text', qualifier: 'author', placeholder: '用户名或 @me', allowNegate: true },
+          { key: 'commenter', label: '评论者 commenter:', kind: 'text', qualifier: 'commenter', placeholder: '用户名', allowNegate: true },
+          { key: 'answeredBy', label: '回答者 answered-by:', kind: 'text', qualifier: 'answered-by', placeholder: '用户名', allowNegate: true },
+          { key: 'involves', label: '涉及 involves:', kind: 'text', qualifier: 'involves', placeholder: '用户名', allowNegate: true },
+          { key: 'team', label: '团队 team:', kind: 'text', qualifier: 'team', placeholder: 'org/team' },
+        ],
+      },
+      {
         id: 'meta',
         title: '标签与分类',
         items: [
           { key: 'label', label: '标签 label:', kind: 'multiRepeat', qualifier: 'label', placeholder: '输入标签后回车' },
           { key: 'category', label: '分类 category:', kind: 'text', qualifier: 'category', placeholder: '分类名' },
-          { key: 'author', label: '作者 author:', kind: 'text', qualifier: 'author', placeholder: '用户名或 @me', allowNegate: true },
-          { key: 'team', label: '团队 team:', kind: 'text', qualifier: 'team', placeholder: 'org/team' },
           { key: 'comments', label: '评论数 comments:', kind: 'number', qualifier: 'comments', opDefault: '>' },
         ],
       },
@@ -749,6 +836,23 @@ const SEARCH_TYPES = [
         items: [
           { key: 'created', label: '创建 created:', kind: 'date', qualifier: 'created', opDefault: '>=' },
           { key: 'updated', label: '更新 updated:', kind: 'date', qualifier: 'updated', opDefault: '>=' },
+        ],
+      },
+      {
+        id: 'sortGroup',
+        title: '排序',
+        items: [
+          {
+            key: 'sortOrder', label: '排序 sort:', kind: 'select', qualifier: 'sort',
+            options: [
+              { value: 'created-desc', label: '最新创建' },
+              { value: 'created-asc', label: '最早创建' },
+              { value: 'updated-desc', label: '最近更新' },
+              { value: 'updated-asc', label: '最久未更新' },
+              { value: 'comments-desc', label: '评论最多' },
+              { value: 'comments-asc', label: '评论最少' },
+            ],
+          },
         ],
       },
     ],
@@ -788,12 +892,15 @@ const SEARCH_TYPES = [
       },
       {
         id: 'type',
-        title: '账号类型',
+        title: '账号类型与名称',
         items: [
           {
             key: 'type', label: '类型 type:', kind: 'select', qualifier: 'type',
             options: [{ value: 'user', label: '个人用户' }, { value: 'org', label: '组织' }],
           },
+          { key: 'user', label: '用户名 user:', kind: 'text', qualifier: 'user', placeholder: '用户名', allowNegate: true },
+          { key: 'org', label: '组织名 org:', kind: 'text', qualifier: 'org', placeholder: '组织名', allowNegate: true },
+          { key: 'fullname', label: '全名 fullname:', kind: 'text', qualifier: 'fullname', placeholder: '名 姓（空格敏感）' },
         ],
       },
       {
@@ -811,6 +918,7 @@ const SEARCH_TYPES = [
         items: [
           languageBlock().items[0],
           { key: 'location', label: '位置 location:', kind: 'text', qualifier: 'location', placeholder: '城市 / 地区' },
+          { key: 'sponsorable', label: '可赞助 (is:sponsorable)', kind: 'toggle', qualifier: 'is', value: 'sponsorable' },
         ],
       },
       {
@@ -838,6 +946,7 @@ const SEARCH_TYPES = [
           { key: 'authorName', label: '作者名 author-name:', kind: 'text', qualifier: 'author-name', placeholder: '姓名' },
           { key: 'authorEmail', label: '作者邮箱 author-email:', kind: 'text', qualifier: 'author-email', placeholder: 'name@example.com' },
           { key: 'committerName', label: '提交者名 committer-name:', kind: 'text', qualifier: 'committer-name', placeholder: '姓名' },
+          { key: 'committerEmail', label: '提交者邮箱 committer-email:', kind: 'text', qualifier: 'committer-email', placeholder: 'name@example.com' },
         ],
       },
       {
@@ -847,8 +956,19 @@ const SEARCH_TYPES = [
           { key: 'hash', label: '提交哈希 hash:', kind: 'text', qualifier: 'hash', placeholder: '完整 SHA' },
           { key: 'parent', label: '父提交 parent:', kind: 'text', qualifier: 'parent', placeholder: '父 SHA' },
           { key: 'tree', label: '树 tree:', kind: 'text', qualifier: 'tree', placeholder: '树 SHA' },
-          { key: 'isMerge', label: '合并提交 (is:merge)', kind: 'toggle', qualifier: 'is', value: 'merge' },
+          {
+            key: 'merge', label: '合并提交 merge:', kind: 'select', qualifier: 'merge',
+            options: [
+              { value: 'true', label: '合并提交 (merge:true)' },
+              { value: 'false', label: '非合并 (merge:false)' },
+            ],
+          },
         ],
+      },
+      {
+        id: 'visibility',
+        title: '可见性',
+        items: [visibilityItem('visibility')],
       },
       {
         id: 'time',
@@ -856,6 +976,21 @@ const SEARCH_TYPES = [
         items: [
           { key: 'authorDate', label: '作者时间 author-date:', kind: 'date', qualifier: 'author-date', opDefault: '>=' },
           { key: 'committerDate', label: '提交时间 committer-date:', kind: 'date', qualifier: 'committer-date', opDefault: '>=' },
+        ],
+      },
+      {
+        id: 'sortGroup',
+        title: '排序',
+        items: [
+          {
+            key: 'sortOrder', label: '排序 sort:', kind: 'select', qualifier: 'sort',
+            options: [
+              { value: 'author-date-desc', label: '作者时间 新→旧' },
+              { value: 'author-date-asc', label: '作者时间 旧→新' },
+              { value: 'committer-date-desc', label: '提交时间 新→旧' },
+              { value: 'committer-date-asc', label: '提交时间 旧→新' },
+            ],
+          },
         ],
       },
     ],
@@ -873,8 +1008,20 @@ const SEARCH_TYPES = [
         title: '话题属性',
         open: true,
         items: [
-          { key: 'isCurated', label: '精选 (is:curated)', kind: 'toggle', qualifier: 'is', value: 'curated' },
-          { key: 'isFeatured', label: '推荐 (is:featured)', kind: 'toggle', qualifier: 'is', value: 'featured' },
+          {
+            key: 'isCurated', label: '精选 is:', kind: 'select', qualifier: 'is',
+            options: [
+              { value: 'curated', label: '精选 (is:curated)' },
+              { value: 'not-curated', label: '非精选 (is:not-curated)' },
+            ],
+          },
+          {
+            key: 'isFeatured', label: '推荐 is:', kind: 'select', qualifier: 'is',
+            options: [
+              { value: 'featured', label: '推荐 (is:featured)' },
+              { value: 'not-featured', label: '非推荐 (is:not-featured)' },
+            ],
+          },
           { key: 'repositories', label: '关联仓库数 repositories:', kind: 'number', qualifier: 'repositories', opDefault: '>' },
         ],
       },
@@ -891,8 +1038,33 @@ const SEARCH_TYPES = [
     label: 'Marketplace',
     icon: 'market',
     docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-github-marketplace',
-    keywordLabel: '搜索 Marketplace 应用…',
+    keywordLabel: '搜索 Marketplace 应用 / Action…',
+    hint: 'Marketplace 按关键词搜索，结果页可再用侧栏筛选分类、价格、类型。',
     groups: [],
+  },
+
+  {
+    id: 'RegistryPackages',
+    label: '软件包',
+    icon: 'package',
+    docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-for-packages',
+    keywordLabel: '搜索软件包名称…',
+    groups: [
+      {
+        id: 'owner',
+        title: '归属范围',
+        open: true,
+        items: [
+          { key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名', allowNegate: true },
+          { key: 'org', label: '组织 org:', kind: 'text', qualifier: 'org', placeholder: '组织名', allowNegate: true },
+        ],
+      },
+      {
+        id: 'visibility',
+        title: '可见性',
+        items: [visibilityItem('visibility')],
+      },
+    ],
   },
 
   {
@@ -901,7 +1073,24 @@ const SEARCH_TYPES = [
     icon: 'wiki',
     docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-wikis',
     keywordLabel: '搜索 Wiki 内容…',
-    groups: [ownerBlock()],
+    groups: [
+      ownerBlock(),
+      {
+        id: 'in',
+        title: '搜索位置',
+        items: [
+          {
+            key: 'in', label: '匹配于 in:', kind: 'multiCsv', qualifier: 'in',
+            options: [{ value: 'title', label: '标题' }, { value: 'body', label: '正文' }],
+          },
+        ],
+      },
+      {
+        id: 'time',
+        title: '时间',
+        items: [{ key: 'updated', label: '更新 updated:', kind: 'date', qualifier: 'updated', opDefault: '>=' }],
+      },
+    ],
   },
 
   {
@@ -914,9 +1103,24 @@ const SEARCH_TYPES = [
     groups: [
       {
         id: 'owner',
-        title: '归属',
+        title: '归属与属性',
         open: true,
-        items: [{ key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名' }],
+        items: [
+          { key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名' },
+          { key: 'stars', label: 'Star 数 stars:', kind: 'number', qualifier: 'stars', opDefault: '>' },
+          { key: 'size', label: '大小 size:', kind: 'number', qualifier: 'size', opDefault: '>', unit: 'KB' },
+          { key: 'anon', label: '包含匿名 (anon:true)', kind: 'toggle', qualifier: 'anon', value: 'true' },
+          { key: 'forkOnly', label: '仅 fork (fork:only)', kind: 'toggle', qualifier: 'fork', value: 'only' },
+        ],
+      },
+      {
+        id: 'content',
+        title: '内容筛选',
+        items: [
+          { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 .bashrc' },
+          { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 html' },
+          { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 coffee' },
+        ],
       },
     ],
   },
@@ -978,7 +1182,8 @@ function buildItemTerm(item, value, state, isCode) {
     case 'select': {
       const v = String(value).trim();
       if (!v) return '';
-      term = `${q}:${v}`;
+      // quote values that contain whitespace (e.g. reason:"not planned")
+      term = `${q}:${quoteValue(v)}`;
       break;
     }
     case 'multiCsv': {
@@ -1240,6 +1445,18 @@ function parseQuery(typeDef, query) {
     else if (body[0] === '-' && body.length === 1) { continue; }
 
     const qp = splitQualifier(body);
+    // `fullname:` is whitespace-sensitive in GitHub's syntax: the value is the
+    // rest of the plain words (e.g. `fullname:nat friedman`), not just one token.
+    if (qp && qp.name === 'fullname' && qp.value && !/\s/.test(qp.value)) {
+      const parts = [qp.value];
+      while (idx + 1 < tokens.length) {
+        const nxt = tokens[idx + 1];
+        if (isBool(nxt) || nxt[0] === '-' || splitQualifier(nxt)) break;
+        parts.push(nxt);
+        idx += 1;
+      }
+      qp.value = parts.join(' ');
+    }
     if (!qp) {
       // plain search term
       const mode = /^\/.*\/$/s.test(body) ? 'regex' : (/^".*"$/s.test(body) ? 'exact' : 'normal');
@@ -1247,6 +1464,28 @@ function parseQuery(typeDef, query) {
       keywords.push({ connector: conn, value: unquote(body), mode });
       pendingConnector = '';
       continue;
+    }
+
+    // `sort:` is either the URL-sort option (repos/issues/users) or an in-query
+    // sort item (commits/discussions). Prefer the URL-sort mapping when present.
+    if (qp.name === 'sort') {
+      const base = unquote(qp.value).replace(/-(asc|desc)$/i, '').toLowerCase();
+      if (typeDef.sort && (typeDef.sort.options || []).some((o) => String(o.value).toLowerCase() === base)) {
+        const opt = typeDef.sort.options.find((o) => String(o.value).toLowerCase() === base);
+        st.sort = opt.value;
+        pendingConnector = '';
+        continue;
+      }
+    }
+
+    // `type:pr` / `type:issue` are accepted aliases for `is:pr` / `is:issue`
+    // in issue/PR search (unless the type has its own `type` field, e.g. users).
+    if (qp.name === 'type' && !(byName.type && byName.type.length)) {
+      const aliasVal = unquote(qp.value).toLowerCase();
+      if (aliasVal === 'pr' || aliasVal === 'issue') {
+        const aliasItem = (byName.is || []).find((it) => it.key === 'kindIs');
+        if (aliasItem) { st.quals[aliasItem.key] = aliasVal; pendingConnector = ''; continue; }
+      }
     }
 
     const items = byName[qp.name];
@@ -1389,6 +1628,7 @@ const ICONS = {
   commit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/></svg>',
   topic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
+  package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   wiki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   gist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -1464,6 +1704,8 @@ function mountAssistant(options) {
   let previewCodeEl = null;
   let rawWrapEl = null;
   let rawEl = null;
+  let scopeEl = null;
+  let countEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
@@ -1515,13 +1757,14 @@ function mountAssistant(options) {
       closeBtn,
     ]);
 
-    bodyEl = h('div', { class: 'ghsa-body', role: 'tabpanel' });
+    bodyEl = h('div', { class: 'ghsa-body', role: 'tabpanel', id: 'ghsa-panel' });
 
     const copyBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询语句', 'aria-label': '复制查询语句' }, ['复制']);
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
+      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量' }, ['未设条件'])),
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
     ]);
@@ -1556,7 +1799,8 @@ function mountAssistant(options) {
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
 
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), bodyEl, footer]);
+    scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), scopeEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -1576,7 +1820,7 @@ function mountAssistant(options) {
   function buildTabs() {
     const bar = h('div', { class: 'ghsa-tabs', role: 'tablist', 'aria-label': '搜索类型' });
     SEARCH_TYPES.forEach((t) => {
-      const btn = h('button', { class: 'ghsa-tab', role: 'tab', 'data-type': t.id, 'aria-selected': 'false', tabindex: '-1' }, [svg(t.icon), t.label]);
+      const btn = h('button', { class: 'ghsa-tab', role: 'tab', id: 'ghsa-tab-' + t.id, 'data-type': t.id, 'aria-controls': 'ghsa-panel', 'aria-selected': 'false', tabindex: '-1' }, [svg(t.icon), t.label]);
       btn.addEventListener('click', () => setType(t.id));
       bar.appendChild(btn);
     });
@@ -1605,8 +1849,10 @@ function mountAssistant(options) {
     // Point the footer doc link at the matching official syntax reference.
     const docsLink = overlayEl.querySelector('.ghsa-docs-link');
     if (docsLink) docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : SYNTAX_DOC_GENERAL;
+    if (bodyEl) bodyEl.setAttribute('aria-labelledby', 'ghsa-tab-' + id);
     // Keep the raw editor's visibility in sync with this type's own state.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
+    syncScopeBar();
     renderBody();
     updatePreview();
   }
@@ -1628,6 +1874,59 @@ function mountAssistant(options) {
     if (rawEl && shadow.activeElement !== rawEl) {
       rawEl.value = (st.manual == null) ? q : st.manual;
     }
+    if (countEl) {
+      const n = countActive(st);
+      countEl.textContent = n ? `${n} 项条件` : '未设条件';
+      countEl.classList.toggle('empty', n === 0);
+    }
+  }
+
+  function countActive(st) {
+    const td = typeDef();
+    let n = 0;
+    ((st.keywords && st.keywords.rows) || []).forEach((r) => {
+      if (String(r.value || '').trim()) n += 1;
+    });
+    (td.groups || []).forEach((g) => (g.items || []).forEach((it) => {
+      if (isItemActive(st, it)) n += 1;
+    }));
+    if (st.extra && String(st.extra).trim()) n += 1;
+    return n;
+  }
+
+  // ---------- current-page scope (this repo / org) ----------
+  function applyScope(sc, td) {
+    if (!sc || !sc.qualifier || !sc.value) return;
+    let found = null;
+    (td.groups || []).forEach((g) => (g.items || []).forEach((it) => {
+      if (!found && it.qualifier === sc.qualifier && (it.kind === 'text' || it.kind === 'combo')) found = it;
+    }));
+    if (!found) return;
+    const st = state();
+    st.quals[found.key] = sc.value;
+    st.scope = { qualifier: sc.qualifier, value: sc.value, itemKey: found.key };
+  }
+
+  function syncScopeBar() {
+    if (!scopeEl) return;
+    const st = state();
+    const sc = st.scope;
+    const active = !!(sc && st.quals[sc.itemKey] != null && String(st.quals[sc.itemKey]).trim() !== '');
+    scopeEl.style.display = active ? 'flex' : 'none';
+    if (!active) return;
+    scopeEl.innerHTML = '';
+    scopeEl.appendChild(h('span', { class: 'ghsa-scope-label', text: '当前范围' }));
+    scopeEl.appendChild(h('code', { class: 'ghsa-scope-value', text: `${sc.qualifier}:${st.quals[sc.itemKey]}` }));
+    scopeEl.appendChild(h('button', {
+      class: 'ghsa-scope-clear', type: 'button', title: '移除当前范围',
+      onclick: () => {
+        const s2 = state();
+        if (s2.scope) { delete s2.quals[s2.scope.itemKey]; s2.scope = null; }
+        syncScopeBar();
+        renderBody();
+        updatePreview();
+      },
+    }, ['移除']));
   }
 
   function highlightQuery(q) {
@@ -1803,7 +2102,7 @@ function mountAssistant(options) {
     field.appendChild(labelEl);
 
     const control = h('div', { class: 'ghsa-field-control' });
-    const onChange = () => { markManualOff(st); updatePreview(); };
+    const onChange = () => { markManualOff(st); syncScopeBar(); updatePreview(); };
 
     switch (it.kind) {
       case 'text':
@@ -1970,6 +2269,7 @@ function mountAssistant(options) {
   // ---------- actions ----------
   function resetCurrent() {
     states.set(activeTypeId, createState());
+    syncScopeBar();
     renderBody(); updatePreview();
   }
 
@@ -2010,6 +2310,7 @@ function mountAssistant(options) {
     }
     const st = state();
     if (opts.sort) st.sort = String(opts.sort);
+    if (opts.scope) applyScope(opts.scope, typeDef());
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
     openFlag = true;
@@ -2126,8 +2427,18 @@ function mountAssistant(options) {
     commits: 'commits',
     Commits: 'commits',
     topics: 'topics',
+    Topics: 'topics',
     marketplace: 'marketplace',
+    Marketplace: 'marketplace',
     wikis: 'wikis',
+    Wikis: 'wikis',
+    discussions: 'discussions',
+    Discussions: 'discussions',
+    users: 'users',
+    Users: 'users',
+    RegistryPackages: 'RegistryPackages',
+    registrypackages: 'RegistryPackages',
+    packages: 'RegistryPackages',
   };
 
   let assistant = null;
@@ -2150,6 +2461,37 @@ function mountAssistant(options) {
       return el;
     }
     return null;
+  }
+
+  // Routes that are never an owner/repo pair.
+  const RESERVED_FIRST_SEGMENTS = {
+    search: 1, explore: 1, topics: 1, trending: 1, marketplace: 1, settings: 1,
+    notifications: 1, issues: 1, pulls: 1, sponsors: 1, orgs: 1, users: 1,
+    login: 1, join: 1, about: 1, pricing: 1, features: 1, enterprise: 1, site: 1,
+    security: 1, contact: 1, readme: 1, apps: 1, collections: 1, events: 1,
+    'customer-stories': 1, solutions: 1, resources: 1, 'open-source': 1, team: 1,
+    'premium-support': 1, account: 1, sessions: 1, dashboard: 1,
+    new: 1, import: 1, organizations: 1, mentions: 1,
+  };
+
+  // Detect the "current scope" (this repository / organization) so opening the
+  // search panel on a repo page starts scoped to that repo, like GitHub's own
+  // search scope selector does.
+  function currentScope() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.hostname === 'gist.github.com') return null;
+      if (u.pathname === '/search' || u.pathname === '/') return null;
+      const seg = u.pathname.replace(/^\/+/, '').split('/').filter(Boolean);
+      if (!seg.length) return null;
+      if (seg[0] === 'orgs' && seg[1]) {
+        return { qualifier: 'org', value: decodeURIComponent(seg[1]) };
+      }
+      if (seg.length >= 2 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.') && !seg[1].includes('.')) {
+        return { qualifier: 'repo', value: decodeURIComponent(seg[0]) + '/' + decodeURIComponent(seg[1]) };
+      }
+      return null;
+    } catch (e) { return null; }
   }
 
   // Read the search the user is currently looking at, so clicking GitHub's
@@ -2176,6 +2518,12 @@ function mountAssistant(options) {
   function openAssistant(extra) {
     if (!assistant) return;
     const prefill = Object.assign({}, currentPrefill(), extra || {});
+    // If we're on a repository/organization page (and not already on a search
+    // results page), start scoped to it.
+    if (!prefill.query) {
+      const scope = currentScope();
+      if (scope) prefill.scope = scope;
+    }
     assistant.open(prefill);
   }
 

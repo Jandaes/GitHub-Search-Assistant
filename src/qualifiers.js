@@ -1,6 +1,11 @@
 // ===== qualifiers.js =====
-// Declarative dataset describing every search type and its qualifiers.
+// Declarative dataset describing every GitHub search type and its qualifiers.
 // Schema is defined in SPEC.md. Values are rendered by query-builder.js.
+//
+// Coverage is aligned with the official docs:
+//   /search-github/searching-on-github/* (repos, code, issues/PR, discussions,
+//   users, commits, topics, marketplace, packages, wikis, gists)
+//   /search-github/getting-started-with-searching-on-github/sorting-search-results
 
 export const LANGUAGES = [
   'JavaScript', 'TypeScript', 'Python', 'Java', 'Go', 'Rust', 'C', 'C++', 'C#',
@@ -8,33 +13,34 @@ export const LANGUAGES = [
   'SCSS', 'Vue', 'Dart', 'Lua', 'Perl', 'Haskell', 'Elixir', 'Erlang', 'Clojure',
   'Objective-C', 'R', 'Julia', 'Matlab', 'Groovy', 'Zig', 'Nim', 'OCaml', 'Lisp',
   'Assembly', 'Dockerfile', 'Makefile', 'Vim script', 'Jupyter Notebook', 'TeX',
+  'CoffeeScript', 'PureScript', 'Elm', 'Gleam', 'Solidity', 'Tcl', 'Verilog',
+  'VHDL', 'Fortran', 'COBOL', 'Prolog', 'Scheme', 'Racket', 'Awk', 'Less', 'Stylus',
 ];
 
-const LICENSES = [
-  { value: 'mit', label: 'MIT' },
-  { value: 'apache-2.0', label: 'Apache-2.0' },
-  { value: 'gpl-3.0', label: 'GPL-3.0' },
-  { value: 'gpl-2.0', label: 'GPL-2.0' },
-  { value: 'lgpl-3.0', label: 'LGPL-3.0' },
-  { value: 'agpl-3.0', label: 'AGPL-3.0' },
-  { value: 'mpl-2.0', label: 'MPL-2.0' },
-  { value: 'bsd-3-clause', label: 'BSD-3-Clause' },
-  { value: 'bsd-2-clause', label: 'BSD-2-Clause' },
-  { value: 'isc', label: 'ISC' },
-  { value: 'unlicense', label: 'Unlicense' },
-  { value: 'cc0-1.0', label: 'CC0-1.0' },
-  { value: 'epl-2.0', label: 'EPL-2.0' },
+// GitHub license search keywords (SPDX-ish). The field is a free-text combo so
+// anything not in this suggestion list can still be typed.
+const LICENSE_KEYWORDS = [
+  'mit', 'apache-2.0', 'gpl-3.0', 'gpl-2.0', 'lgpl-3.0', 'lgpl-2.1', 'agpl-3.0',
+  'mpl-2.0', 'bsd-3-clause', 'bsd-2-clause', 'bsd-3-clause-clear', 'isc', 'unlicense',
+  'cc0-1.0', 'cc-by-4.0', 'cc-by-sa-4.0', 'cc-by-3.0', 'cc-by-sa-3.0', 'epl-2.0',
+  'epl-1.0', 'artistic-2.0', 'ofl-1.1', 'ofl-1.0', 'wtfpl', 'zlib', 'ms-pl', 'ms-rl',
+  'postgresql', 'eupl-1.1', 'eupl-1.2', 'apsl-2.0', 'bsl-1.0', 'ncsa', 'cecill-2.1',
+  'odbl-1.0', 'openssl', 'php-3.0', 'python-2.0', 'vim', 'zpl-2.1', 'x11', 'json',
+  'libpng-2.0', 'sleepycat', 'sgi-b-2.0', 'hpnd', 'ijg', '0bsd', 'mit-0', 'upl-1.0',
 ];
 
 const langOptions = LANGUAGES.map((l) => ({ value: l, label: l }));
+const licenseOptions = LICENSE_KEYWORDS.map((l) => ({ value: l, label: l }));
 
-const OP_OPTIONS = [
-  { value: '>', label: '大于 >' },
-  { value: '>=', label: '大于等于 >=' },
-  { value: '<', label: '小于 <' },
-  { value: '<=', label: '小于等于 <=' },
-  { value: '=', label: '精确 =' },
-  { value: 'range', label: '区间 a..b' },
+const REACTIONS = [
+  { key: 'reactionsPlus1', qualifier: 'reactions-+1', label: '👍 (+1)' },
+  { key: 'reactionsMinus1', qualifier: 'reactions--1', label: '👎 (-1)' },
+  { key: 'reactionsSmile', qualifier: 'reactions-smile', label: '😄 笑脸' },
+  { key: 'reactionsTada', qualifier: 'reactions-tada', label: '🎉 欢呼' },
+  { key: 'reactionsHeart', qualifier: 'reactions-heart', label: '❤️ 爱心' },
+  { key: 'reactionsRocket', qualifier: 'reactions-rocket', label: '🚀 火箭' },
+  { key: 'reactionsEyes', qualifier: 'reactions-eyes', label: '👀 眼睛' },
+  { key: 'reactionsThinking', qualifier: 'reactions-thinking_face', label: '🤔 思考' },
 ];
 
 // ---------- shared block builders ----------
@@ -58,6 +64,19 @@ function languageBlock() {
     title: '语言',
     items: [
       { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 JavaScript', allowNegate: true },
+    ],
+  };
+}
+
+function visibilityItem(keyPrefix) {
+  return {
+    key: keyPrefix || 'visibility',
+    label: '可见性 is:',
+    kind: 'select',
+    qualifier: 'is',
+    options: [
+      { value: 'public', label: '公开 public' },
+      { value: 'private', label: '私有 private' },
     ],
   };
 }
@@ -88,6 +107,16 @@ function issueGroups() {
         { key: 'isQueued', label: '合并队列 (is:queued)', kind: 'toggle', qualifier: 'is', value: 'queued' },
         { key: 'isDraft', label: '草稿 (is:draft)', kind: 'toggle', qualifier: 'is', value: 'draft' },
         { key: 'isArchived', label: '已归档 (is:archived)', kind: 'toggle', qualifier: 'is', value: 'archived' },
+        { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+        {
+          key: 'reason', label: '关闭原因 reason:', kind: 'select', qualifier: 'reason',
+          options: [
+            { value: 'completed', label: '已完成 completed' },
+            { value: 'not planned', label: '未计划 not planned' },
+            { value: 'reopened', label: '重新打开 reopened' },
+          ],
+        },
+        visibilityItem('visibility'),
       ],
     },
     {
@@ -142,9 +171,8 @@ function issueGroups() {
       items: [
         { key: 'comments', label: '评论数 comments:', kind: 'number', qualifier: 'comments', opDefault: '>' },
         { key: 'interactions', label: '交互数 interactions:', kind: 'number', qualifier: 'interactions', opDefault: '>' },
-        { key: 'reactions', label: '反应数 reactions:', kind: 'number', qualifier: 'reactions', opDefault: '>' },
-        { key: 'reactionsPlus1', label: '👍 reactions-+1:', kind: 'number', qualifier: 'reactions-+1', opDefault: '>' },
-        { key: 'reactionsHeart', label: '❤️ reactions-heart:', kind: 'number', qualifier: 'reactions-heart', opDefault: '>' },
+        { key: 'reactions', label: '反应总数 reactions:', kind: 'number', qualifier: 'reactions', opDefault: '>' },
+        ...REACTIONS.map((r) => ({ key: r.key, label: `${r.label} ${r.qualifier}:`, kind: 'number', qualifier: r.qualifier, opDefault: '>' })),
       ],
     },
     {
@@ -244,7 +272,7 @@ export const SEARCH_TYPES = [
         title: '主题与许可',
         items: [
           { key: 'topic', label: '主题 topic:', kind: 'text', qualifier: 'topic', placeholder: '如 react', allowNegate: true },
-          { key: 'license', label: '许可 license:', kind: 'select', qualifier: 'license', options: LICENSES, allowNegate: true },
+          { key: 'license', label: '许可 license:', kind: 'combo', qualifier: 'license', options: licenseOptions, placeholder: '如 mit / apache-2.0', allowNegate: true },
         ],
       },
       {
@@ -257,19 +285,16 @@ export const SEARCH_TYPES = [
               { value: 'true', label: '包含 fork (fork:true)' },
               { value: 'only', label: '仅 fork (fork:only)' },
             ],
+            allowNegate: true,
           },
-          {
-            key: 'visibility', label: '可见性 is:', kind: 'select', qualifier: 'is',
-            options: [
-              { value: 'public', label: '公开' },
-              { value: 'private', label: '私有' },
-            ],
-          },
-          { key: 'archived', label: '已归档 (archived:true)', kind: 'toggle', qualifier: 'archived', value: 'true' },
-          { key: 'mirror', label: '镜像 (mirror:true)', kind: 'toggle', qualifier: 'mirror', value: 'true' },
-          { key: 'template', label: '模板 (template:true)', kind: 'toggle', qualifier: 'template', value: 'true' },
+          visibilityItem('visibility'),
+          { key: 'archived', label: '已归档 (archived:true)', kind: 'toggle', qualifier: 'archived', value: 'true', allowNegate: true },
+          { key: 'mirror', label: '镜像 (mirror:true)', kind: 'toggle', qualifier: 'mirror', value: 'true', allowNegate: true },
+          { key: 'template', label: '模板 (template:true)', kind: 'toggle', qualifier: 'template', value: 'true', allowNegate: true },
           { key: 'sponsorable', label: '可赞助 (is:sponsorable)', kind: 'toggle', qualifier: 'is', value: 'sponsorable' },
           { key: 'fundingFile', label: '含赞助文件 (has:funding-file)', kind: 'toggle', qualifier: 'has', value: 'funding-file' },
+          { key: 'deployable', label: '可部署 (deployable:true)', kind: 'toggle', qualifier: 'deployable', value: 'true' },
+          { key: 'deployed', label: '已部署 (deployed:true)', kind: 'toggle', qualifier: 'deployed', value: 'true' },
         ],
       },
       {
@@ -301,10 +326,11 @@ export const SEARCH_TYPES = [
       languageBlock(),
       {
         id: 'path',
-        title: '路径与符号',
+        title: '路径、符号与内容',
         items: [
           { key: 'pathText', label: '路径 path:', kind: 'text', qualifier: 'path', placeholder: '如 src/**/*.js 或 /README\\.md$/', help: '支持 glob 与正则' },
           { key: 'symbol', label: '符号 symbol:', kind: 'text', qualifier: 'symbol', placeholder: '函数 / 类名，支持正则' },
+          { key: 'content', label: '仅内容 content:', kind: 'text', qualifier: 'content', placeholder: '只匹配文件内容，不含路径' },
         ],
       },
       {
@@ -372,7 +398,7 @@ export const SEARCH_TYPES = [
     groups: [
       {
         id: 'status',
-        title: '状态',
+        title: '状态与类型',
         open: true,
         items: [
           {
@@ -380,6 +406,10 @@ export const SEARCH_TYPES = [
             options: [{ value: 'open', label: '打开 open' }, { value: 'closed', label: '关闭 closed' }],
           },
           { key: 'answered', label: '已回答 (is:answered)', kind: 'toggle', qualifier: 'is', value: 'answered' },
+          { key: 'unanswered', label: '未回答 (is:unanswered)', kind: 'toggle', qualifier: 'is', value: 'unanswered' },
+          { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+          { key: 'isUnlocked', label: '未锁定 (is:unlocked)', kind: 'toggle', qualifier: 'is', value: 'unlocked' },
+          visibilityItem('visibility'),
         ],
       },
       {
@@ -394,13 +424,22 @@ export const SEARCH_TYPES = [
       },
       ownerBlock(),
       {
+        id: 'people',
+        title: '相关人员',
+        items: [
+          { key: 'author', label: '作者 author:', kind: 'text', qualifier: 'author', placeholder: '用户名或 @me', allowNegate: true },
+          { key: 'commenter', label: '评论者 commenter:', kind: 'text', qualifier: 'commenter', placeholder: '用户名', allowNegate: true },
+          { key: 'answeredBy', label: '回答者 answered-by:', kind: 'text', qualifier: 'answered-by', placeholder: '用户名', allowNegate: true },
+          { key: 'involves', label: '涉及 involves:', kind: 'text', qualifier: 'involves', placeholder: '用户名', allowNegate: true },
+          { key: 'team', label: '团队 team:', kind: 'text', qualifier: 'team', placeholder: 'org/team' },
+        ],
+      },
+      {
         id: 'meta',
         title: '标签与分类',
         items: [
           { key: 'label', label: '标签 label:', kind: 'multiRepeat', qualifier: 'label', placeholder: '输入标签后回车' },
           { key: 'category', label: '分类 category:', kind: 'text', qualifier: 'category', placeholder: '分类名' },
-          { key: 'author', label: '作者 author:', kind: 'text', qualifier: 'author', placeholder: '用户名或 @me', allowNegate: true },
-          { key: 'team', label: '团队 team:', kind: 'text', qualifier: 'team', placeholder: 'org/team' },
           { key: 'comments', label: '评论数 comments:', kind: 'number', qualifier: 'comments', opDefault: '>' },
         ],
       },
@@ -410,6 +449,23 @@ export const SEARCH_TYPES = [
         items: [
           { key: 'created', label: '创建 created:', kind: 'date', qualifier: 'created', opDefault: '>=' },
           { key: 'updated', label: '更新 updated:', kind: 'date', qualifier: 'updated', opDefault: '>=' },
+        ],
+      },
+      {
+        id: 'sortGroup',
+        title: '排序',
+        items: [
+          {
+            key: 'sortOrder', label: '排序 sort:', kind: 'select', qualifier: 'sort',
+            options: [
+              { value: 'created-desc', label: '最新创建' },
+              { value: 'created-asc', label: '最早创建' },
+              { value: 'updated-desc', label: '最近更新' },
+              { value: 'updated-asc', label: '最久未更新' },
+              { value: 'comments-desc', label: '评论最多' },
+              { value: 'comments-asc', label: '评论最少' },
+            ],
+          },
         ],
       },
     ],
@@ -449,12 +505,15 @@ export const SEARCH_TYPES = [
       },
       {
         id: 'type',
-        title: '账号类型',
+        title: '账号类型与名称',
         items: [
           {
             key: 'type', label: '类型 type:', kind: 'select', qualifier: 'type',
             options: [{ value: 'user', label: '个人用户' }, { value: 'org', label: '组织' }],
           },
+          { key: 'user', label: '用户名 user:', kind: 'text', qualifier: 'user', placeholder: '用户名', allowNegate: true },
+          { key: 'org', label: '组织名 org:', kind: 'text', qualifier: 'org', placeholder: '组织名', allowNegate: true },
+          { key: 'fullname', label: '全名 fullname:', kind: 'text', qualifier: 'fullname', placeholder: '名 姓（空格敏感）' },
         ],
       },
       {
@@ -472,6 +531,7 @@ export const SEARCH_TYPES = [
         items: [
           languageBlock().items[0],
           { key: 'location', label: '位置 location:', kind: 'text', qualifier: 'location', placeholder: '城市 / 地区' },
+          { key: 'sponsorable', label: '可赞助 (is:sponsorable)', kind: 'toggle', qualifier: 'is', value: 'sponsorable' },
         ],
       },
       {
@@ -499,6 +559,7 @@ export const SEARCH_TYPES = [
           { key: 'authorName', label: '作者名 author-name:', kind: 'text', qualifier: 'author-name', placeholder: '姓名' },
           { key: 'authorEmail', label: '作者邮箱 author-email:', kind: 'text', qualifier: 'author-email', placeholder: 'name@example.com' },
           { key: 'committerName', label: '提交者名 committer-name:', kind: 'text', qualifier: 'committer-name', placeholder: '姓名' },
+          { key: 'committerEmail', label: '提交者邮箱 committer-email:', kind: 'text', qualifier: 'committer-email', placeholder: 'name@example.com' },
         ],
       },
       {
@@ -508,8 +569,19 @@ export const SEARCH_TYPES = [
           { key: 'hash', label: '提交哈希 hash:', kind: 'text', qualifier: 'hash', placeholder: '完整 SHA' },
           { key: 'parent', label: '父提交 parent:', kind: 'text', qualifier: 'parent', placeholder: '父 SHA' },
           { key: 'tree', label: '树 tree:', kind: 'text', qualifier: 'tree', placeholder: '树 SHA' },
-          { key: 'isMerge', label: '合并提交 (is:merge)', kind: 'toggle', qualifier: 'is', value: 'merge' },
+          {
+            key: 'merge', label: '合并提交 merge:', kind: 'select', qualifier: 'merge',
+            options: [
+              { value: 'true', label: '合并提交 (merge:true)' },
+              { value: 'false', label: '非合并 (merge:false)' },
+            ],
+          },
         ],
+      },
+      {
+        id: 'visibility',
+        title: '可见性',
+        items: [visibilityItem('visibility')],
       },
       {
         id: 'time',
@@ -517,6 +589,21 @@ export const SEARCH_TYPES = [
         items: [
           { key: 'authorDate', label: '作者时间 author-date:', kind: 'date', qualifier: 'author-date', opDefault: '>=' },
           { key: 'committerDate', label: '提交时间 committer-date:', kind: 'date', qualifier: 'committer-date', opDefault: '>=' },
+        ],
+      },
+      {
+        id: 'sortGroup',
+        title: '排序',
+        items: [
+          {
+            key: 'sortOrder', label: '排序 sort:', kind: 'select', qualifier: 'sort',
+            options: [
+              { value: 'author-date-desc', label: '作者时间 新→旧' },
+              { value: 'author-date-asc', label: '作者时间 旧→新' },
+              { value: 'committer-date-desc', label: '提交时间 新→旧' },
+              { value: 'committer-date-asc', label: '提交时间 旧→新' },
+            ],
+          },
         ],
       },
     ],
@@ -534,8 +621,20 @@ export const SEARCH_TYPES = [
         title: '话题属性',
         open: true,
         items: [
-          { key: 'isCurated', label: '精选 (is:curated)', kind: 'toggle', qualifier: 'is', value: 'curated' },
-          { key: 'isFeatured', label: '推荐 (is:featured)', kind: 'toggle', qualifier: 'is', value: 'featured' },
+          {
+            key: 'isCurated', label: '精选 is:', kind: 'select', qualifier: 'is',
+            options: [
+              { value: 'curated', label: '精选 (is:curated)' },
+              { value: 'not-curated', label: '非精选 (is:not-curated)' },
+            ],
+          },
+          {
+            key: 'isFeatured', label: '推荐 is:', kind: 'select', qualifier: 'is',
+            options: [
+              { value: 'featured', label: '推荐 (is:featured)' },
+              { value: 'not-featured', label: '非推荐 (is:not-featured)' },
+            ],
+          },
           { key: 'repositories', label: '关联仓库数 repositories:', kind: 'number', qualifier: 'repositories', opDefault: '>' },
         ],
       },
@@ -552,8 +651,33 @@ export const SEARCH_TYPES = [
     label: 'Marketplace',
     icon: 'market',
     docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-github-marketplace',
-    keywordLabel: '搜索 Marketplace 应用…',
+    keywordLabel: '搜索 Marketplace 应用 / Action…',
+    hint: 'Marketplace 按关键词搜索，结果页可再用侧栏筛选分类、价格、类型。',
     groups: [],
+  },
+
+  {
+    id: 'RegistryPackages',
+    label: '软件包',
+    icon: 'package',
+    docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-for-packages',
+    keywordLabel: '搜索软件包名称…',
+    groups: [
+      {
+        id: 'owner',
+        title: '归属范围',
+        open: true,
+        items: [
+          { key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名', allowNegate: true },
+          { key: 'org', label: '组织 org:', kind: 'text', qualifier: 'org', placeholder: '组织名', allowNegate: true },
+        ],
+      },
+      {
+        id: 'visibility',
+        title: '可见性',
+        items: [visibilityItem('visibility')],
+      },
+    ],
   },
 
   {
@@ -562,7 +686,24 @@ export const SEARCH_TYPES = [
     icon: 'wiki',
     docs: 'https://docs.github.com/zh/search-github/searching-on-github/searching-wikis',
     keywordLabel: '搜索 Wiki 内容…',
-    groups: [ownerBlock()],
+    groups: [
+      ownerBlock(),
+      {
+        id: 'in',
+        title: '搜索位置',
+        items: [
+          {
+            key: 'in', label: '匹配于 in:', kind: 'multiCsv', qualifier: 'in',
+            options: [{ value: 'title', label: '标题' }, { value: 'body', label: '正文' }],
+          },
+        ],
+      },
+      {
+        id: 'time',
+        title: '时间',
+        items: [{ key: 'updated', label: '更新 updated:', kind: 'date', qualifier: 'updated', opDefault: '>=' }],
+      },
+    ],
   },
 
   {
@@ -575,9 +716,24 @@ export const SEARCH_TYPES = [
     groups: [
       {
         id: 'owner',
-        title: '归属',
+        title: '归属与属性',
         open: true,
-        items: [{ key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名' }],
+        items: [
+          { key: 'user', label: '用户 user:', kind: 'text', qualifier: 'user', placeholder: '用户名' },
+          { key: 'stars', label: 'Star 数 stars:', kind: 'number', qualifier: 'stars', opDefault: '>' },
+          { key: 'size', label: '大小 size:', kind: 'number', qualifier: 'size', opDefault: '>', unit: 'KB' },
+          { key: 'anon', label: '包含匿名 (anon:true)', kind: 'toggle', qualifier: 'anon', value: 'true' },
+          { key: 'forkOnly', label: '仅 fork (fork:only)', kind: 'toggle', qualifier: 'fork', value: 'only' },
+        ],
+      },
+      {
+        id: 'content',
+        title: '内容筛选',
+        items: [
+          { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 .bashrc' },
+          { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 html' },
+          { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 coffee' },
+        ],
       },
     ],
   },

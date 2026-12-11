@@ -14,6 +14,7 @@ export const ICONS = {
   commit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/></svg>',
   topic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
+  package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   wiki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   gist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -89,6 +90,8 @@ export function mountAssistant(options) {
   let previewCodeEl = null;
   let rawWrapEl = null;
   let rawEl = null;
+  let scopeEl = null;
+  let countEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
@@ -140,13 +143,14 @@ export function mountAssistant(options) {
       closeBtn,
     ]);
 
-    bodyEl = h('div', { class: 'ghsa-body', role: 'tabpanel' });
+    bodyEl = h('div', { class: 'ghsa-body', role: 'tabpanel', id: 'ghsa-panel' });
 
     const copyBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询语句', 'aria-label': '复制查询语句' }, ['复制']);
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
+      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量' }, ['未设条件'])),
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
     ]);
@@ -181,7 +185,8 @@ export function mountAssistant(options) {
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
 
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), bodyEl, footer]);
+    scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), scopeEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -201,7 +206,7 @@ export function mountAssistant(options) {
   function buildTabs() {
     const bar = h('div', { class: 'ghsa-tabs', role: 'tablist', 'aria-label': '搜索类型' });
     SEARCH_TYPES.forEach((t) => {
-      const btn = h('button', { class: 'ghsa-tab', role: 'tab', 'data-type': t.id, 'aria-selected': 'false', tabindex: '-1' }, [svg(t.icon), t.label]);
+      const btn = h('button', { class: 'ghsa-tab', role: 'tab', id: 'ghsa-tab-' + t.id, 'data-type': t.id, 'aria-controls': 'ghsa-panel', 'aria-selected': 'false', tabindex: '-1' }, [svg(t.icon), t.label]);
       btn.addEventListener('click', () => setType(t.id));
       bar.appendChild(btn);
     });
@@ -230,8 +235,10 @@ export function mountAssistant(options) {
     // Point the footer doc link at the matching official syntax reference.
     const docsLink = overlayEl.querySelector('.ghsa-docs-link');
     if (docsLink) docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : SYNTAX_DOC_GENERAL;
+    if (bodyEl) bodyEl.setAttribute('aria-labelledby', 'ghsa-tab-' + id);
     // Keep the raw editor's visibility in sync with this type's own state.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
+    syncScopeBar();
     renderBody();
     updatePreview();
   }
@@ -253,6 +260,59 @@ export function mountAssistant(options) {
     if (rawEl && shadow.activeElement !== rawEl) {
       rawEl.value = (st.manual == null) ? q : st.manual;
     }
+    if (countEl) {
+      const n = countActive(st);
+      countEl.textContent = n ? `${n} 项条件` : '未设条件';
+      countEl.classList.toggle('empty', n === 0);
+    }
+  }
+
+  function countActive(st) {
+    const td = typeDef();
+    let n = 0;
+    ((st.keywords && st.keywords.rows) || []).forEach((r) => {
+      if (String(r.value || '').trim()) n += 1;
+    });
+    (td.groups || []).forEach((g) => (g.items || []).forEach((it) => {
+      if (isItemActive(st, it)) n += 1;
+    }));
+    if (st.extra && String(st.extra).trim()) n += 1;
+    return n;
+  }
+
+  // ---------- current-page scope (this repo / org) ----------
+  function applyScope(sc, td) {
+    if (!sc || !sc.qualifier || !sc.value) return;
+    let found = null;
+    (td.groups || []).forEach((g) => (g.items || []).forEach((it) => {
+      if (!found && it.qualifier === sc.qualifier && (it.kind === 'text' || it.kind === 'combo')) found = it;
+    }));
+    if (!found) return;
+    const st = state();
+    st.quals[found.key] = sc.value;
+    st.scope = { qualifier: sc.qualifier, value: sc.value, itemKey: found.key };
+  }
+
+  function syncScopeBar() {
+    if (!scopeEl) return;
+    const st = state();
+    const sc = st.scope;
+    const active = !!(sc && st.quals[sc.itemKey] != null && String(st.quals[sc.itemKey]).trim() !== '');
+    scopeEl.style.display = active ? 'flex' : 'none';
+    if (!active) return;
+    scopeEl.innerHTML = '';
+    scopeEl.appendChild(h('span', { class: 'ghsa-scope-label', text: '当前范围' }));
+    scopeEl.appendChild(h('code', { class: 'ghsa-scope-value', text: `${sc.qualifier}:${st.quals[sc.itemKey]}` }));
+    scopeEl.appendChild(h('button', {
+      class: 'ghsa-scope-clear', type: 'button', title: '移除当前范围',
+      onclick: () => {
+        const s2 = state();
+        if (s2.scope) { delete s2.quals[s2.scope.itemKey]; s2.scope = null; }
+        syncScopeBar();
+        renderBody();
+        updatePreview();
+      },
+    }, ['移除']));
   }
 
   function highlightQuery(q) {
@@ -428,7 +488,7 @@ export function mountAssistant(options) {
     field.appendChild(labelEl);
 
     const control = h('div', { class: 'ghsa-field-control' });
-    const onChange = () => { markManualOff(st); updatePreview(); };
+    const onChange = () => { markManualOff(st); syncScopeBar(); updatePreview(); };
 
     switch (it.kind) {
       case 'text':
@@ -595,6 +655,7 @@ export function mountAssistant(options) {
   // ---------- actions ----------
   function resetCurrent() {
     states.set(activeTypeId, createState());
+    syncScopeBar();
     renderBody(); updatePreview();
   }
 
@@ -635,6 +696,7 @@ export function mountAssistant(options) {
     }
     const st = state();
     if (opts.sort) st.sort = String(opts.sort);
+    if (opts.scope) applyScope(opts.scope, typeDef());
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
     openFlag = true;

@@ -129,8 +129,10 @@ test('toggle rendering (on => qualifier:value, off => empty)', () => {
   assert.equal(buildItemTerm(getItem('issues', 'isMerged'), true, {}, false), 'is:merged');
   assert.equal(buildItemTerm(getItem('issues', 'isQueued'), true, {}, false), 'is:queued');
   assert.equal(buildItemTerm(getItem('code', 'isVendored'), true, {}, false), 'is:vendored');
-  assert.equal(buildItemTerm(getItem('commits', 'isMerge'), true, {}, false), 'is:merge');
-  assert.equal(buildItemTerm(getItem('topics', 'isCurated'), true, {}, false), 'is:curated');
+  assert.equal(buildItemTerm(getItem('commits', 'merge'), 'true', {}, false), 'merge:true');
+  assert.equal(buildItemTerm(getItem('commits', 'merge'), 'false', {}, false), 'merge:false');
+  assert.equal(buildItemTerm(getItem('topics', 'isCurated'), 'curated', {}, false), 'is:curated');
+  assert.equal(buildItemTerm(getItem('topics', 'isCurated'), 'not-curated', {}, false), 'is:not-curated');
   assert.equal(buildItemTerm(getItem('repositories', 'archived'), false, {}, false), '');
 });
 
@@ -391,7 +393,7 @@ test('data: every type is well-formed, ids/labels/docs present, ids unique', () 
   }
   assert.deepEqual(
     [...ids].sort(),
-    ['code', 'commits', 'discussions', 'gists', 'issues', 'marketplace', 'pullrequests', 'repositories', 'topics', 'users', 'wikis']
+    ['RegistryPackages', 'code', 'commits', 'discussions', 'gists', 'issues', 'marketplace', 'pullrequests', 'repositories', 'topics', 'users', 'wikis']
   );
 });
 

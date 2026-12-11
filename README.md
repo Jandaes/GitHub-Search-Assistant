@@ -1,6 +1,6 @@
 # GitHub 搜索助手 · 可视化高级搜索（油猴脚本）
 
-点击 GitHub 官方搜索框，弹出可视化面板：先选「搜索类型」（仓库 / 代码 / Issues / PR / 用户 / 提交 / 讨论 / 话题 …），再勾选想要的规则（语言、Star 数、创建时间、标签、作者…），**你只需要输入要搜的内容**，脚本自动拼出符合 GitHub 官方语法的查询并跳转到结果页。
+点击 GitHub 官方搜索框，弹出可视化面板：先选「搜索类型」（仓库 / 代码 / Issues / PR / 讨论 / 用户 / 提交 / 话题 / 软件包 / Wiki / Gist …），再勾选想要的规则（语言、Star 数、创建时间、标签、作者…），**你只需要输入要搜的内容**，脚本自动拼出符合 GitHub 官方语法的查询并跳转到结果页。
 
 > 语法依据：[GitHub 代码搜索语法](https://docs.github.com/zh/search-github/github-code-search/understanding-github-code-search-syntax) · [了解搜索语法](https://docs.github.com/zh/search-github/getting-started-with-searching-on-github/understanding-the-search-syntax) · 各类型搜索（仓库/Issues/用户/提交…）官方文档。
 
@@ -9,13 +9,16 @@
 ## ✨ 功能特性
 
 - **可视化规则面板**：无需记忆 `stars:>1000`、`language:python`、`in:readme` 等语法，点选即可。
-- **覆盖 11 种搜索类型**：仓库、代码、Issues、Pull requests、讨论、用户、提交、话题、Marketplace、Wiki、Gist。
+- **覆盖 12 种搜索类型**：仓库、代码、Issues、Pull requests、讨论、用户、提交、话题、Marketplace、**软件包**、Wiki、Gist（与官方 `type=` 一一对应，见 [docs/coverage.md](docs/coverage.md)）。
 - **实时查询预览**：底部实时显示最终 GitHub 查询语句，支持一键复制、手改微调。
 - **智能引号 / 正则 / 精确匹配**：含空格的词自动加引号；关键词可切换「普通 / 精确 `"…"` / 正则 `/…/`」。
 - **布尔组合**：「添加关键词」可组合 `AND / OR / NOT`。
 - **规则排除**：多数限定符可一键「排除」（`-qualifier`，代码搜索为 `NOT`）。
 - **深色 / 浅色自适应**：跟随 GitHub 主题。
 - **不侵入页面**：全部 UI 在 Shadow DOM 内，样式与 GitHub 隔离；仅在站点头部搜索框生效。
+- **当前仓库 / 组织范围**：在仓库页或组织页打开时，自动带入 `repo:owner/name` / `org:name` 范围（可一键移除），对应 GitHub 自带的搜索范围选择。
+- **条件计数**：底部实时显示「N 项条件」，随时知道已启用多少规则。
+- **移动端适配**：窄屏下字段自动纵向排列，弹框占满可用高度。
 - **快捷入口**：点击头部搜索框、按 `/` 键，或右下角悬浮按钮均可打开。
 
 ## 📦 安装
@@ -97,7 +100,7 @@ test/               # node:test 单元测试 + jsdom DOM 冒烟测试
 npm install          # 安装开发依赖（jsdom，用于 DOM 冒烟测试）
 npm run build        # 生成 github-search-assistant.user.js 与 dist/ 版本
 npm run test:core    # 查询引擎单元测试
-npm test             # 单元 + 解析 + 对抗 + DOM 冒烟测试（当前 82 项全绿）
+npm test             # 单元 + 解析 + 对抗 + 覆盖 + DOM 冒烟测试（当前 99 项全绿）
 node --check github-search-assistant.user.js  # 语法检查
 ```
 

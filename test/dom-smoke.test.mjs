@@ -8,12 +8,12 @@ import { JSDOM } from 'jsdom';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const code = readFileSync(resolve(root, 'github-search-assistant.user.js'), 'utf8');
 
-function makeDom() {
+function makeDom(url = 'https://github.com/') {
   const html = `<!doctype html><html data-color-mode="light"><head></head><body>
     <header class="AppHeader"><div role="search"><button class="header-search-button" aria-label="Search GitHub">Search</button></div></header>
     <main id="main"><input name="q" id="search-input"><input name="q2" id="in-page-search"></main>
   </body></html>`;
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://github.com/' });
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url });
   const w = dom.window;
   w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
   return dom;
@@ -264,4 +264,56 @@ test('after refill, editing a field keeps the parsed values and updates the quer
   const preview = shadow.querySelector('.ghsa-preview-code').textContent;
   assert.match(preview, /stars:>500/);
   assert.match(preview, /cats/, 'keyword from the URL is preserved');
+});
+
+test('opening on a repository page scopes the search to that repo', () => {
+  const dom = makeDom('https://github.com/facebook/react');
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /repo:facebook\/react/);
+  assert.notEqual(shadow.querySelector('.ghsa-scope').style.display, 'none', 'scope bar visible');
+  assert.match(shadow.querySelector('.ghsa-scope-value').textContent, /repo:facebook\/react/);
+  // removing the scope clears the qualifier
+  shadow.querySelector('.ghsa-scope-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.doesNotMatch(shadow.querySelector('.ghsa-preview-code').textContent, /repo:facebook\/react/);
+  assert.equal(shadow.querySelector('.ghsa-scope').style.display, 'none');
+});
+
+test('opening on an organization page scopes the search to that org', () => {
+  const dom = makeDom('https://github.com/orgs/github');
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /org:github/);
+});
+
+test('active-condition counter updates and resets', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const count = shadow.querySelector('.ghsa-count');
+  assert.match(count.textContent, /未设条件/);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'abc';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.match(count.textContent, /1 项条件/);
+  const reset = [...shadow.querySelectorAll('.ghsa-btn')].find((b) => b.textContent === '重置');
+  reset.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-count').textContent, /未设条件/);
+});
+
+test('软件包 (Packages) tab renders its official qualifiers', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const tab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => /软件包/.test(t.textContent));
+  assert.ok(tab, 'packages tab exists');
+  tab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const labels = [...shadow.querySelectorAll('.ghsa-field-label')].map((n) => n.textContent).join('|');
+  assert.match(labels, /user:/);
+  assert.match(labels, /org:/);
+  assert.match(labels, /可见性/);
 });

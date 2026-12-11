@@ -131,6 +131,34 @@ export const CSS = `
 }
 .ghsa-restored::before { content: '✓'; font-weight: 700; }
 
+/* current-page scope bar */
+.ghsa-scope {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--accent-soft); color: var(--accent);
+  font-size: 12px;
+}
+.ghsa-scope-label { font-weight: 600; flex: 0 0 auto; }
+.ghsa-scope-value {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 2px 7px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ghsa-scope-clear {
+  margin-left: auto; flex: 0 0 auto; font-family: var(--sans); font-size: 11.5px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted);
+  border-radius: 6px; padding: 3px 8px; cursor: pointer;
+}
+.ghsa-scope-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+/* active-condition counter */
+.ghsa-count {
+  flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--fg-muted);
+  background: var(--bg-inset); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+}
+.ghsa-count.empty { color: var(--fg-faint); }
+
 /* keyword area */
 .ghsa-keywords {
   border: 1px solid var(--border); border-radius: var(--radius-sm);
@@ -307,4 +335,24 @@ select.ghsa-connector { appearance: none; }
 
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 640px) {
+  .ghsa-overlay { padding: 2vh 6px 6px; }
+  .ghsa-modal { max-height: 96vh; border-radius: 12px; }
+  .ghsa-header { padding: 12px 12px 10px; gap: 10px; }
+  .ghsa-subtitle { display: none; }
+  .ghsa-body { padding: 12px 12px 2px; }
+  .ghsa-footer { padding: 10px 12px 12px; }
+  .ghsa-field { flex-direction: column; gap: 6px; }
+  .ghsa-field-label { flex: none; padding-top: 0; }
+  .ghsa-field-control { width: 100%; }
+  .ghsa-preview { flex-wrap: wrap; }
+  .ghsa-preview-code { flex: 1 1 100%; order: 3; }
+  .ghsa-kw-row { flex-wrap: wrap; }
+  .ghsa-kw-input { flex: 1 1 100%; }
+  .ghsa-tabs { padding: 8px; }
+  .ghsa-actions { justify-content: stretch; }
+  .ghsa-actions .ghsa-btn { flex: 1 1 auto; justify-content: center; }
+}
 `;

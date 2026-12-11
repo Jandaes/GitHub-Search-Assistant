@@ -34,8 +34,18 @@
     commits: 'commits',
     Commits: 'commits',
     topics: 'topics',
+    Topics: 'topics',
     marketplace: 'marketplace',
+    Marketplace: 'marketplace',
     wikis: 'wikis',
+    Wikis: 'wikis',
+    discussions: 'discussions',
+    Discussions: 'discussions',
+    users: 'users',
+    Users: 'users',
+    RegistryPackages: 'RegistryPackages',
+    registrypackages: 'RegistryPackages',
+    packages: 'RegistryPackages',
   };
 
   let assistant = null;
@@ -58,6 +68,37 @@
       return el;
     }
     return null;
+  }
+
+  // Routes that are never an owner/repo pair.
+  const RESERVED_FIRST_SEGMENTS = {
+    search: 1, explore: 1, topics: 1, trending: 1, marketplace: 1, settings: 1,
+    notifications: 1, issues: 1, pulls: 1, sponsors: 1, orgs: 1, users: 1,
+    login: 1, join: 1, about: 1, pricing: 1, features: 1, enterprise: 1, site: 1,
+    security: 1, contact: 1, readme: 1, apps: 1, collections: 1, events: 1,
+    'customer-stories': 1, solutions: 1, resources: 1, 'open-source': 1, team: 1,
+    'premium-support': 1, account: 1, sessions: 1, dashboard: 1,
+    new: 1, import: 1, organizations: 1, mentions: 1,
+  };
+
+  // Detect the "current scope" (this repository / organization) so opening the
+  // search panel on a repo page starts scoped to that repo, like GitHub's own
+  // search scope selector does.
+  function currentScope() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.hostname === 'gist.github.com') return null;
+      if (u.pathname === '/search' || u.pathname === '/') return null;
+      const seg = u.pathname.replace(/^\/+/, '').split('/').filter(Boolean);
+      if (!seg.length) return null;
+      if (seg[0] === 'orgs' && seg[1]) {
+        return { qualifier: 'org', value: decodeURIComponent(seg[1]) };
+      }
+      if (seg.length >= 2 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.') && !seg[1].includes('.')) {
+        return { qualifier: 'repo', value: decodeURIComponent(seg[0]) + '/' + decodeURIComponent(seg[1]) };
+      }
+      return null;
+    } catch (e) { return null; }
   }
 
   // Read the search the user is currently looking at, so clicking GitHub's
@@ -84,6 +125,12 @@
   function openAssistant(extra) {
     if (!assistant) return;
     const prefill = Object.assign({}, currentPrefill(), extra || {});
+    // If we're on a repository/organization page (and not already on a search
+    // results page), start scoped to it.
+    if (!prefill.query) {
+      const scope = currentScope();
+      if (scope) prefill.scope = scope;
+    }
     assistant.open(prefill);
   }
 

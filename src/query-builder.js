@@ -48,7 +48,8 @@ export function buildItemTerm(item, value, state, isCode) {
     case 'select': {
       const v = String(value).trim();
       if (!v) return '';
-      term = `${q}:${v}`;
+      // quote values that contain whitespace (e.g. reason:"not planned")
+      term = `${q}:${quoteValue(v)}`;
       break;
     }
     case 'multiCsv': {
@@ -310,6 +311,18 @@ export function parseQuery(typeDef, query) {
     else if (body[0] === '-' && body.length === 1) { continue; }
 
     const qp = splitQualifier(body);
+    // `fullname:` is whitespace-sensitive in GitHub's syntax: the value is the
+    // rest of the plain words (e.g. `fullname:nat friedman`), not just one token.
+    if (qp && qp.name === 'fullname' && qp.value && !/\s/.test(qp.value)) {
+      const parts = [qp.value];
+      while (idx + 1 < tokens.length) {
+        const nxt = tokens[idx + 1];
+        if (isBool(nxt) || nxt[0] === '-' || splitQualifier(nxt)) break;
+        parts.push(nxt);
+        idx += 1;
+      }
+      qp.value = parts.join(' ');
+    }
     if (!qp) {
       // plain search term
       const mode = /^\/.*\/$/s.test(body) ? 'regex' : (/^".*"$/s.test(body) ? 'exact' : 'normal');
@@ -317,6 +330,28 @@ export function parseQuery(typeDef, query) {
       keywords.push({ connector: conn, value: unquote(body), mode });
       pendingConnector = '';
       continue;
+    }
+
+    // `sort:` is either the URL-sort option (repos/issues/users) or an in-query
+    // sort item (commits/discussions). Prefer the URL-sort mapping when present.
+    if (qp.name === 'sort') {
+      const base = unquote(qp.value).replace(/-(asc|desc)$/i, '').toLowerCase();
+      if (typeDef.sort && (typeDef.sort.options || []).some((o) => String(o.value).toLowerCase() === base)) {
+        const opt = typeDef.sort.options.find((o) => String(o.value).toLowerCase() === base);
+        st.sort = opt.value;
+        pendingConnector = '';
+        continue;
+      }
+    }
+
+    // `type:pr` / `type:issue` are accepted aliases for `is:pr` / `is:issue`
+    // in issue/PR search (unless the type has its own `type` field, e.g. users).
+    if (qp.name === 'type' && !(byName.type && byName.type.length)) {
+      const aliasVal = unquote(qp.value).toLowerCase();
+      if (aliasVal === 'pr' || aliasVal === 'issue') {
+        const aliasItem = (byName.is || []).find((it) => it.key === 'kindIs');
+        if (aliasItem) { st.quals[aliasItem.key] = aliasVal; pendingConnector = ''; continue; }
+      }
     }
 
     const items = byName[qp.name];
