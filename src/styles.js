@@ -429,6 +429,36 @@ select.ghsa-connector { appearance: none; }
 .ghsa-cl-link { font-size: 12px; color: var(--accent); text-decoration: none; }
 .ghsa-cl-link:hover { text-decoration: underline; }
 
+/* ---------- recent searches ---------- */
+.ghsa-history {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle); overflow: hidden;
+}
+.ghsa-hist-title { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--fg-faint); }
+.ghsa-hist-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 auto; scrollbar-width: thin; padding-bottom: 2px; }
+.ghsa-hist-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; max-width: 240px;
+  font-size: 11.5px; padding: 4px 6px 4px 8px; border: 1px solid var(--border);
+  background: var(--bg); border-radius: 999px; cursor: pointer; color: var(--fg-muted);
+}
+.ghsa-hist-chip:hover { border-color: var(--border-strong); color: var(--fg); }
+.ghsa-hist-chip.pinned { border-color: var(--accent); color: var(--accent); }
+.ghsa-hist-chip > svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.ghsa-hist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghsa-hist-star, .ghsa-hist-del {
+  border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1;
+  padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);
+}
+.ghsa-hist-star:hover { color: #d4a72c; }
+.ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-clear {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-hist-clear:hover { color: var(--danger); border-color: var(--danger); }
+.ghsa-date-quick { width: 118px; flex: 0 0 auto; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }

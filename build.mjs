@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = __dirname;
 
-const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'changelog.js', 'ui.js', 'main.js'];
+const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'date-quick.js', 'history.js', 'changelog.js', 'ui.js', 'main.js'];
 
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const version = pkg.version || '1.0.0';

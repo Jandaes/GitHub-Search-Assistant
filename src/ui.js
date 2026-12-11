@@ -93,9 +93,16 @@ export function mountAssistant(options) {
   let rawEl = null;
   let scopeEl = null;
   let countEl = null;
+  let historyEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
+  let histStore = null;
+  try {
+    if (typeof createHistoryStore === 'function' && typeof window !== 'undefined' && window.localStorage) {
+      histStore = createHistoryStore(window.localStorage);
+    }
+  } catch (e) { histStore = null; }
 
   // host + shadow
   const host = document.createElement('div');
@@ -148,13 +155,21 @@ export function mountAssistant(options) {
 
     const copyBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询语句', 'aria-label': '复制查询语句' }, ['复制']);
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
+    const linkBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制搜索结果链接', 'aria-label': '复制搜索结果链接' }, ['链接']);
+    linkBtn.addEventListener('click', () => copyUrl(linkBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
-      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量' }, ['未设条件'])),
+      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量（点击清空）', role: 'button', tabindex: '0' }, ['未设条件'])),
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
+      linkBtn,
     ]);
+
+    if (countEl) {
+      countEl.addEventListener('click', () => resetCurrent());
+      countEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetCurrent(); } });
+    }
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
@@ -193,7 +208,8 @@ export function mountAssistant(options) {
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
 
     scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), scopeEl, bodyEl, footer]);
+    historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -344,8 +360,7 @@ export function mountAssistant(options) {
     }
   }
 
-  function copyQuery(btn) {
-    const q = getQuery();
+  function copyText(text, btn) {
     const done = () => {
       if (!btn) return;
       const old = btn.innerHTML;
@@ -354,14 +369,16 @@ export function mountAssistant(options) {
       setTimeout(() => { btn.innerHTML = old; }, 1200);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(q).then(done, done);
+      navigator.clipboard.writeText(text).then(done, done);
     } else {
       const ta = document.createElement('textarea');
-      ta.value = q; document.body.appendChild(ta); ta.select();
+      ta.value = text; document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       ta.remove(); done();
     }
   }
+  function copyQuery(btn) { copyText(getQuery(), btn); }
+  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
 
   // ---------- body ----------
   function renderBody() {
@@ -859,6 +876,19 @@ export function mountAssistant(options) {
     v2.addEventListener('input', () => { cur.v2 = v2.value; onChange(); });
     refreshRangeUI();
 
+    if (isDate) {
+      const quick = h('select', { class: 'ghsa-date-quick', 'aria-label': '日期快捷' });
+      DATE_QUICK_OPTIONS.forEach((o) => quick.appendChild(h('option', { value: o.value, text: o.label })));
+      quick.addEventListener('change', () => {
+        const r = quickDateRange(quick.value, new Date());
+        if (!r) return;
+        cur.op = r.op; cur.v1 = r.v1; cur.v2 = r.v2 || '';
+        st.quals[it.key] = cur;
+        renderBody();
+        updatePreview();
+      });
+      wrap.appendChild(quick);
+    }
     wrap.appendChild(opSel); wrap.appendChild(v1); wrap.appendChild(sep); wrap.appendChild(v2);
     if (unit) wrap.appendChild(unit);
     return wrap;
@@ -874,6 +904,7 @@ export function mountAssistant(options) {
   function doSearch() {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
+    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort);
     try { window.location.assign(url); } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
@@ -916,6 +947,7 @@ export function mountAssistant(options) {
     if (rawEl && st.manual != null) rawEl.value = st.manual;
     updatePreview();
     if (opts.query) flashRestored();
+    renderHistory();
     setTimeout(() => {
       const s = state();
       // Never steal focus away from an open raw editor / active manual edit.
@@ -995,6 +1027,50 @@ export function mountAssistant(options) {
     overlay.appendChild(modal);
     root.appendChild(overlay);
     setTimeout(() => { const b = modal.querySelector('.ghsa-btn-primary'); if (b) b.focus(); }, 0);
+  }
+
+  // ---------- recent searches ----------
+  function applyHistory(item) {
+    if (!item || !SEARCH_TYPE_MAP[item.type]) return;
+    activeTypeId = item.type;
+    states.set(activeTypeId, restoreState(typeDef(), item.query || ''));
+    const st = state();
+    if (item.sort) st.sort = item.sort;
+    setType(activeTypeId);
+    updatePreview();
+  }
+
+  function renderHistory() {
+    if (!historyEl) return;
+    const items = histStore ? histStore.list() : [];
+    historyEl.innerHTML = '';
+    if (!items.length) { historyEl.style.display = 'none'; return; }
+    historyEl.style.display = 'flex';
+    historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '最近' }));
+    const chips = h('div', { class: 'ghsa-hist-chips' });
+    items.slice(0, 12).forEach((item) => {
+      const td = SEARCH_TYPE_MAP[item.type];
+      const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
+      const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
+      chip.appendChild(svg(td ? td.icon : 'search'));
+      chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
+      chip.appendChild(h('button', {
+        class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
+        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },
+      }, [item.pinned ? '★' : '☆']));
+      chip.appendChild(h('button', {
+        class: 'ghsa-hist-del', type: 'button', title: '删除',
+        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.remove(item.key); renderHistory(); } },
+      }, ['×']));
+      chip.addEventListener('click', () => applyHistory(item));
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(item); } });
+      chips.appendChild(chip);
+    });
+    historyEl.appendChild(chips);
+    historyEl.appendChild(h('button', {
+      class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
+      onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
+    }, ['清空']));
   }
 
   function close() {

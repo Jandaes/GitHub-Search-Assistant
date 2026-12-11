@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.1.1
+// @version      1.2.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.2.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -459,6 +459,36 @@ select.ghsa-connector { appearance: none; }
 .ghsa-cl-footer { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-subtle); }
 .ghsa-cl-link { font-size: 12px; color: var(--accent); text-decoration: none; }
 .ghsa-cl-link:hover { text-decoration: underline; }
+
+/* ---------- recent searches ---------- */
+.ghsa-history {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle); overflow: hidden;
+}
+.ghsa-hist-title { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--fg-faint); }
+.ghsa-hist-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 auto; scrollbar-width: thin; padding-bottom: 2px; }
+.ghsa-hist-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; max-width: 240px;
+  font-size: 11.5px; padding: 4px 6px 4px 8px; border: 1px solid var(--border);
+  background: var(--bg); border-radius: 999px; cursor: pointer; color: var(--fg-muted);
+}
+.ghsa-hist-chip:hover { border-color: var(--border-strong); color: var(--fg); }
+.ghsa-hist-chip.pinned { border-color: var(--accent); color: var(--accent); }
+.ghsa-hist-chip > svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.ghsa-hist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghsa-hist-star, .ghsa-hist-del {
+  border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1;
+  padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);
+}
+.ghsa-hist-star:hover { color: #d4a72c; }
+.ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-clear {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-hist-clear:hover { color: var(--danger); border-color: var(--danger); }
+.ghsa-date-quick { width: 118px; flex: 0 0 auto; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
@@ -2004,6 +2034,121 @@ function testRegex(pattern, text) {
   return { ok: true, count, html: out };
 }
 
+// ================= src/date-quick.js =================
+// ===== date-quick.js =====
+// Turn "最近 7 天 / 本月 / 今年…" into concrete GitHub date filters.
+// Pure function with an injected `now` so it is deterministic & testable.
+
+const DATE_QUICK_OPTIONS = [
+  { value: '', label: '日期快捷…' },
+  { value: 'today', label: '今天' },
+  { value: 'yesterday', label: '昨天' },
+  { value: 'last7', label: '最近 7 天' },
+  { value: 'last30', label: '最近 30 天' },
+  { value: 'last90', label: '最近 90 天' },
+  { value: 'thisMonth', label: '本月' },
+  { value: 'lastMonth', label: '上个月' },
+  { value: 'thisYear', label: '今年' },
+  { value: 'lastYear', label: '去年' },
+];
+
+function fmt(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Returns { op, v1, v2 } or null. `now` defaults to new Date(). */
+function quickDateRange(key, now) {
+  const base = now ? new Date(now.getTime()) : new Date();
+  const today = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
+
+  switch (key) {
+    case 'today': return { op: '=', v1: fmt(today), v2: '' };
+    case 'yesterday': return { op: '=', v1: fmt(daysAgo(1)), v2: '' };
+    case 'last7': return { op: 'range', v1: fmt(daysAgo(6)), v2: fmt(today) };
+    case 'last30': return { op: 'range', v1: fmt(daysAgo(29)), v2: fmt(today) };
+    case 'last90': return { op: 'range', v1: fmt(daysAgo(89)), v2: fmt(today) };
+    case 'thisMonth': return { op: 'range', v1: fmt(new Date(today.getFullYear(), today.getMonth(), 1)), v2: fmt(today) };
+    case 'lastMonth': {
+      const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const last = new Date(today.getFullYear(), today.getMonth(), 0);
+      return { op: 'range', v1: fmt(first), v2: fmt(last) };
+    }
+    case 'thisYear': return { op: 'range', v1: fmt(new Date(today.getFullYear(), 0, 1)), v2: fmt(today) };
+    case 'lastYear': return { op: 'range', v1: fmt(new Date(today.getFullYear() - 1, 0, 1)), v2: fmt(new Date(today.getFullYear() - 1, 11, 31)) };
+    default: return null;
+  }
+}
+
+// ================= src/history.js =================
+// ===== history.js =====
+// Recent-search history + favorites, persisted in localStorage.
+// Pure logic with an injected storage object so it can be unit-tested.
+
+const KEY = 'ghsa:history';
+const MAX = 30;
+
+function historyKey(type, query, sort) {
+  return String(type || '') + '|' + String(query || '') + '|' + String(sort || '');
+}
+
+function createHistoryStore(storage) {
+  const store = storage || { getItem() { return null; }, setItem() {}, removeItem() {} };
+
+  function read() {
+    try {
+      const raw = store.getItem(KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((e) => e && e.type) : [];
+    } catch (e) { return []; }
+  }
+  function write(arr) {
+    try { store.setItem(KEY, JSON.stringify(arr.slice(0, MAX))); } catch (e) { /* storage full/blocked */ }
+  }
+  function list() {
+    return read().sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || ((b.ts || 0) - (a.ts || 0)));
+  }
+  function add(entry) {
+    if (!entry || !entry.type) return list();
+    const arr = read();
+    const key = historyKey(entry.type, entry.query, entry.sort);
+    const found = arr.find((e) => e.key === key);
+    if (found) {
+      found.ts = entry.ts || Date.now();
+    } else {
+      arr.push({
+        key,
+        type: entry.type,
+        query: entry.query || '',
+        sort: entry.sort || '',
+        ts: entry.ts || Date.now(),
+        pinned: false,
+      });
+    }
+    write(arr);
+    return list();
+  }
+  function remove(key) {
+    write(read().filter((e) => e.key !== key));
+    return list();
+  }
+  function togglePin(key) {
+    const arr = read();
+    const found = arr.find((e) => e.key === key);
+    if (found) found.pinned = !found.pinned;
+    write(arr);
+    return list();
+  }
+  function clear(keepPinned) {
+    write(keepPinned ? read().filter((e) => e.pinned) : []);
+    return list();
+  }
+  return { list, add, remove, togglePin, clear };
+}
+
 // ================= src/changelog.js =================
 // ===== changelog.js =====
 // Version history used by the "what's new" dialog. Keep newest first.
@@ -2011,6 +2156,15 @@ function testRegex(pattern, text) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.2.0',
+    date: '2026-12-11',
+    highlights: [
+      '新增「搜索历史」：自动记录最近搜索（本地保存），可一键复用、★收藏、删除、清空。',
+      '新增日期「可视化快捷」：今天 / 昨天 / 最近7·30·90天 / 本月 / 上月 / 今年 / 去年，点一下就自动填好日期范围。',
+      '新增「复制搜索链接」，并可点击底部「N 项条件」一键清空所有条件。',
+    ],
+  },
   {
     version: '1.1.1',
     date: '2026-12-11',
@@ -2171,9 +2325,16 @@ function mountAssistant(options) {
   let rawEl = null;
   let scopeEl = null;
   let countEl = null;
+  let historyEl = null;
   let returnFocus = null;
   let launcherEl = null;
   let openFlag = false;
+  let histStore = null;
+  try {
+    if (typeof createHistoryStore === 'function' && typeof window !== 'undefined' && window.localStorage) {
+      histStore = createHistoryStore(window.localStorage);
+    }
+  } catch (e) { histStore = null; }
 
   // host + shadow
   const host = document.createElement('div');
@@ -2226,13 +2387,21 @@ function mountAssistant(options) {
 
     const copyBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询语句', 'aria-label': '复制查询语句' }, ['复制']);
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
+    const linkBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制搜索结果链接', 'aria-label': '复制搜索结果链接' }, ['链接']);
+    linkBtn.addEventListener('click', () => copyUrl(linkBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
-      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量' }, ['未设条件'])),
+      (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量（点击清空）', role: 'button', tabindex: '0' }, ['未设条件'])),
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
+      linkBtn,
     ]);
+
+    if (countEl) {
+      countEl.addEventListener('click', () => resetCurrent());
+      countEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetCurrent(); } });
+    }
 
     rawWrapEl = h('div', { class: 'ghsa-raw-wrap' }, [
       (rawEl = h('textarea', { class: 'ghsa-raw', rows: '2', placeholder: '直接编辑最终 GitHub 查询语句…' })),
@@ -2271,7 +2440,8 @@ function mountAssistant(options) {
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
 
     scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), scopeEl, bodyEl, footer]);
+    historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -2422,8 +2592,7 @@ function mountAssistant(options) {
     }
   }
 
-  function copyQuery(btn) {
-    const q = getQuery();
+  function copyText(text, btn) {
     const done = () => {
       if (!btn) return;
       const old = btn.innerHTML;
@@ -2432,14 +2601,16 @@ function mountAssistant(options) {
       setTimeout(() => { btn.innerHTML = old; }, 1200);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(q).then(done, done);
+      navigator.clipboard.writeText(text).then(done, done);
     } else {
       const ta = document.createElement('textarea');
-      ta.value = q; document.body.appendChild(ta); ta.select();
+      ta.value = text; document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       ta.remove(); done();
     }
   }
+  function copyQuery(btn) { copyText(getQuery(), btn); }
+  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
 
   // ---------- body ----------
   function renderBody() {
@@ -2937,6 +3108,19 @@ function mountAssistant(options) {
     v2.addEventListener('input', () => { cur.v2 = v2.value; onChange(); });
     refreshRangeUI();
 
+    if (isDate) {
+      const quick = h('select', { class: 'ghsa-date-quick', 'aria-label': '日期快捷' });
+      DATE_QUICK_OPTIONS.forEach((o) => quick.appendChild(h('option', { value: o.value, text: o.label })));
+      quick.addEventListener('change', () => {
+        const r = quickDateRange(quick.value, new Date());
+        if (!r) return;
+        cur.op = r.op; cur.v1 = r.v1; cur.v2 = r.v2 || '';
+        st.quals[it.key] = cur;
+        renderBody();
+        updatePreview();
+      });
+      wrap.appendChild(quick);
+    }
     wrap.appendChild(opSel); wrap.appendChild(v1); wrap.appendChild(sep); wrap.appendChild(v2);
     if (unit) wrap.appendChild(unit);
     return wrap;
@@ -2952,6 +3136,7 @@ function mountAssistant(options) {
   function doSearch() {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
+    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort);
     try { window.location.assign(url); } catch (e) { window.open(url, '_blank', 'noopener'); }
   }
@@ -2994,6 +3179,7 @@ function mountAssistant(options) {
     if (rawEl && st.manual != null) rawEl.value = st.manual;
     updatePreview();
     if (opts.query) flashRestored();
+    renderHistory();
     setTimeout(() => {
       const s = state();
       // Never steal focus away from an open raw editor / active manual edit.
@@ -3073,6 +3259,50 @@ function mountAssistant(options) {
     overlay.appendChild(modal);
     root.appendChild(overlay);
     setTimeout(() => { const b = modal.querySelector('.ghsa-btn-primary'); if (b) b.focus(); }, 0);
+  }
+
+  // ---------- recent searches ----------
+  function applyHistory(item) {
+    if (!item || !SEARCH_TYPE_MAP[item.type]) return;
+    activeTypeId = item.type;
+    states.set(activeTypeId, restoreState(typeDef(), item.query || ''));
+    const st = state();
+    if (item.sort) st.sort = item.sort;
+    setType(activeTypeId);
+    updatePreview();
+  }
+
+  function renderHistory() {
+    if (!historyEl) return;
+    const items = histStore ? histStore.list() : [];
+    historyEl.innerHTML = '';
+    if (!items.length) { historyEl.style.display = 'none'; return; }
+    historyEl.style.display = 'flex';
+    historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '最近' }));
+    const chips = h('div', { class: 'ghsa-hist-chips' });
+    items.slice(0, 12).forEach((item) => {
+      const td = SEARCH_TYPE_MAP[item.type];
+      const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
+      const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
+      chip.appendChild(svg(td ? td.icon : 'search'));
+      chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
+      chip.appendChild(h('button', {
+        class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
+        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },
+      }, [item.pinned ? '★' : '☆']));
+      chip.appendChild(h('button', {
+        class: 'ghsa-hist-del', type: 'button', title: '删除',
+        onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.remove(item.key); renderHistory(); } },
+      }, ['×']));
+      chip.addEventListener('click', () => applyHistory(item));
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(item); } });
+      chips.appendChild(chip);
+    });
+    historyEl.appendChild(chips);
+    historyEl.appendChild(h('button', {
+      class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
+      onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
+    }, ['清空']));
   }
 
   function close() {

@@ -445,3 +445,68 @@ test('changelog does not pop when already on the current version', async () => {
   const shadow = dom2.window.document.getElementById('ghsa-host').shadowRoot;
   assert.equal(shadow.querySelector('.ghsa-cl-modal'), null, 'no popup when version unchanged');
 });
+
+test('recent-search history chips render and apply a search', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats stars:>10|', type: 'repositories', query: 'cats stars:>10', sort: '', ts: 1, pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const chip = shadow.querySelector('.ghsa-hist-chip');
+  assert.ok(chip, 'history chip rendered');
+  assert.match(chip.textContent, /cats stars:>10/);
+  chip.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, 'cats');
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>10/);
+});
+
+test('history can be pinned and cleared', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|a|', type: 'repositories', query: 'a', sort: '', ts: 1, pinned: false },
+    { key: 'code|b|', type: 'code', query: 'b', sort: '', ts: 2, pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const star = shadow.querySelector('.ghsa-hist-chip .ghsa-hist-star');
+  star.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(shadow.querySelector('.ghsa-hist-chip.pinned'), 'chip pinned');
+  // clear keeps pinned only
+  shadow.querySelector('.ghsa-hist-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelectorAll('.ghsa-hist-chip').length, 1);
+  assert.ok(shadow.querySelector('.ghsa-hist-chip.pinned'));
+});
+
+test('date fields expose a visual quick-pick that fills a range', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  // expand the "时间范围" group
+  const heads = [...shadow.querySelectorAll('.ghsa-group-head')];
+  const timeHead = heads.find((h) => /时间范围/.test(h.textContent));
+  timeHead.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const quick = [...shadow.querySelectorAll('.ghsa-date-quick')][0];
+  assert.ok(quick, 'date quick select exists');
+  quick.value = 'last7';
+  quick.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /created:\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}/);
+});
+
+test('copy-link button and clickable condition count exist', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const linkBtn = [...shadow.querySelectorAll('.ghsa-toggle-raw')].find((b) => b.textContent === '链接');
+  assert.ok(linkBtn, 'copy-link button exists');
+  const count = shadow.querySelector('.ghsa-count');
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'hello'; kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.match(count.textContent, /1 项条件/);
+  count.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, '', 'count click clears conditions');
+});
