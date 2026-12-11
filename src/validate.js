@@ -29,3 +29,14 @@ export function findConflicts(typeDef, state) {
 
   return out;
 }
+
+/** Non-blocking hints about query size/complexity (GitHub may truncate long queries). */
+export function findQueryWarnings(query) {
+  const out = [];
+  const s = String(query || '').trim();
+  if (!s) return out;
+  if (s.length > 256) out.push(`查询较长（${s.length} 字符），GitHub 可能会截断或返回错误。`);
+  const quals = (s.match(/(^|\s)[a-z][a-z-]*:/g) || []).length;
+  if (quals >= 20) out.push(`条件较多（约 ${quals} 个），建议精简，避免结果为空。`);
+  return out;
+}

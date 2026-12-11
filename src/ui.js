@@ -111,6 +111,8 @@ export function mountAssistant(options) {
   let histStore = null;
   let presetStore = null;
   let presetEditing = false;
+  let historyFilter = 'all';
+  let historyExpanded = false;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       if (typeof createHistoryStore === 'function') histStore = createHistoryStore(window.localStorage);
@@ -518,10 +520,16 @@ export function mountAssistant(options) {
     }
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
-      conflictEl.style.display = conflicts.length ? 'block' : 'none';
-      if (conflicts.length) {
+      const warnings = (typeof findQueryWarnings === 'function') ? findQueryWarnings(getQuery()) : [];
+      const all = conflicts.map((t) => ({ error: true, text: t }))
+        .concat(warnings.map((t) => ({ error: false, text: t })));
+      conflictEl.style.display = all.length ? 'block' : 'none';
+      if (all.length) {
         conflictEl.innerHTML = '';
-        conflicts.forEach((t) => conflictEl.appendChild(h('div', { class: 'ghsa-conflict-item', text: '⚠ ' + t })));
+        all.forEach((w) => conflictEl.appendChild(h('div', {
+          class: 'ghsa-conflict-item' + (w.error ? '' : ' info'),
+          text: (w.error ? '⚠ ' : '💡 ') + w.text,
+        })));
       }
     }
   }
@@ -1331,6 +1339,21 @@ export function mountAssistant(options) {
     }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
+
+    const types = [];
+    items.forEach((it) => { if (types.indexOf(it.type) === -1) types.push(it.type); });
+    if (historyFilter !== 'all' && types.indexOf(historyFilter) === -1) historyFilter = 'all';
+    if (types.length > 1) {
+      const filterSel = h('select', { class: 'ghsa-hist-filter', 'aria-label': '按类型筛选历史' });
+      filterSel.appendChild(h('option', { value: 'all', text: '全部' }));
+      types.forEach((t) => filterSel.appendChild(h('option', { value: t, text: (SEARCH_TYPE_MAP[t] ? SEARCH_TYPE_MAP[t].label : t) })));
+      filterSel.value = historyFilter;
+      filterSel.addEventListener('change', () => { historyFilter = filterSel.value; renderHistory(); });
+      historyEl.appendChild(filterSel);
+    }
+
+    const filtered = historyFilter === 'all' ? items : items.filter((it) => it.type === historyFilter);
+    const shownItems = historyExpanded ? filtered : filtered.slice(0, 12);
     const chips = h('div', { class: 'ghsa-hist-chips' });
 
     if (presetEditing) {
@@ -1364,7 +1387,7 @@ export function mountAssistant(options) {
         chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(p); } });
         chips.appendChild(chip);
       });
-      items.slice(0, 12).forEach((item) => {
+      shownItems.forEach((item) => {
         const td = SEARCH_TYPE_MAP[item.type];
         const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
         const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
@@ -1385,6 +1408,13 @@ export function mountAssistant(options) {
     }
 
     historyEl.appendChild(chips);
+
+    if (!presetEditing && filtered.length > 12) {
+      historyEl.appendChild(h('button', {
+        class: 'ghsa-hist-more', type: 'button',
+        onclick: () => { historyExpanded = !historyExpanded; renderHistory(); },
+      }, [historyExpanded ? '收起' : '更多 ' + (filtered.length - 12)]));
+    }
 
     if (!presetEditing && items.length) {
       historyEl.appendChild(h('button', {

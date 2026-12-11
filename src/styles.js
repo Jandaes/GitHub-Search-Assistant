@@ -468,6 +468,17 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-filter {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg-muted);
+}
+.ghsa-hist-more {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--accent); cursor: pointer;
+}
+.ghsa-hist-more:hover { border-color: var(--accent); }
+.ghsa-conflict-item.info { color: var(--fg-muted); }
+
 .ghsa-hist-clear {
   flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
   border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;

@@ -697,3 +697,38 @@ test('launcher restores saved position and hidden state on load', () => {
   assert.ok(launcher.classList.contains('ghsa-user-hidden'), 'hidden state restored');
   assert.equal(shadow.querySelector('.ghsa-menu'), null);
 });
+
+test('history can be filtered by type and expanded', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  const entries = [];
+  for (let i = 0; i < 10; i += 1) entries.push({ key: 'code|q' + i + '|', type: 'code', query: 'q' + i, sort: '', ts: i, pinned: false });
+  for (let i = 0; i < 5; i += 1) entries.push({ key: 'repositories|r' + i + '|', type: 'repositories', query: 'r' + i, sort: '', ts: 100 + i, pinned: false });
+  window.localStorage.setItem('ghsa:history', JSON.stringify(entries));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  assert.equal(shadow.querySelectorAll('.ghsa-hist-chip').length, 12, 'collapsed to 12');
+  const more = shadow.querySelector('.ghsa-hist-more');
+  assert.ok(more, 'more button shown');
+  more.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelectorAll('.ghsa-hist-chip').length, 15, 'expanded to all');
+  const filter = shadow.querySelector('.ghsa-hist-filter');
+  assert.ok(filter, 'type filter shown');
+  filter.value = 'code';
+  filter.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(shadow.querySelectorAll('.ghsa-hist-chip').length, 10, 'filtered to code only');
+});
+
+test('long query shows a non-blocking hint', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'a'.repeat(300);
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const bar = shadow.querySelector('.ghsa-conflict');
+  assert.equal(bar.style.display, 'block');
+  assert.match(bar.textContent, /较长/);
+  assert.ok(bar.querySelector('.ghsa-conflict-item.info'), 'shown as an info hint, not an error');
+});

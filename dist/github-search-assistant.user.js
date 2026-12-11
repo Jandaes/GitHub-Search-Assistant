@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.6.0
+// @version      1.7.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.7.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -499,6 +499,17 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-filter {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg-muted);
+}
+.ghsa-hist-more {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--accent); cursor: pointer;
+}
+.ghsa-hist-more:hover { border-color: var(--accent); }
+.ghsa-conflict-item.info { color: var(--fg-muted); }
+
 .ghsa-hist-clear {
   flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
   border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
@@ -2401,6 +2412,17 @@ function findConflicts(typeDef, state) {
   return out;
 }
 
+/** Non-blocking hints about query size/complexity (GitHub may truncate long queries). */
+function findQueryWarnings(query) {
+  const out = [];
+  const s = String(query || '').trim();
+  if (!s) return out;
+  if (s.length > 256) out.push(`查询较长（${s.length} 字符），GitHub 可能会截断或返回错误。`);
+  const quals = (s.match(/(^|\s)[a-z][a-z-]*:/g) || []).length;
+  if (quals >= 20) out.push(`条件较多（约 ${quals} 个），建议精简，避免结果为空。`);
+  return out;
+}
+
 // ================= src/changelog.js =================
 // ===== changelog.js =====
 // Version history used by the "what's new" dialog. Keep newest first.
@@ -2408,6 +2430,14 @@ function findConflicts(typeDef, state) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.7.0',
+    date: '2026-12-11',
+    highlights: [
+      '搜索历史增强：顶部「快速」栏支持按类型筛选，超过 12 条时可用「更多 / 收起」展开全部（最多 30 条）。',
+      '新增查询复杂度提示：查询超过 256 字符或条件过多时，面板顶部给出提示（不阻止搜索）。',
+    ],
+  },
   {
     version: '1.6.0',
     date: '2026-12-11',
@@ -2627,6 +2657,8 @@ function mountAssistant(options) {
   let histStore = null;
   let presetStore = null;
   let presetEditing = false;
+  let historyFilter = 'all';
+  let historyExpanded = false;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       if (typeof createHistoryStore === 'function') histStore = createHistoryStore(window.localStorage);
@@ -3034,10 +3066,16 @@ function mountAssistant(options) {
     }
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
-      conflictEl.style.display = conflicts.length ? 'block' : 'none';
-      if (conflicts.length) {
+      const warnings = (typeof findQueryWarnings === 'function') ? findQueryWarnings(getQuery()) : [];
+      const all = conflicts.map((t) => ({ error: true, text: t }))
+        .concat(warnings.map((t) => ({ error: false, text: t })));
+      conflictEl.style.display = all.length ? 'block' : 'none';
+      if (all.length) {
         conflictEl.innerHTML = '';
-        conflicts.forEach((t) => conflictEl.appendChild(h('div', { class: 'ghsa-conflict-item', text: '⚠ ' + t })));
+        all.forEach((w) => conflictEl.appendChild(h('div', {
+          class: 'ghsa-conflict-item' + (w.error ? '' : ' info'),
+          text: (w.error ? '⚠ ' : '💡 ') + w.text,
+        })));
       }
     }
   }
@@ -3847,6 +3885,21 @@ function mountAssistant(options) {
     }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
+
+    const types = [];
+    items.forEach((it) => { if (types.indexOf(it.type) === -1) types.push(it.type); });
+    if (historyFilter !== 'all' && types.indexOf(historyFilter) === -1) historyFilter = 'all';
+    if (types.length > 1) {
+      const filterSel = h('select', { class: 'ghsa-hist-filter', 'aria-label': '按类型筛选历史' });
+      filterSel.appendChild(h('option', { value: 'all', text: '全部' }));
+      types.forEach((t) => filterSel.appendChild(h('option', { value: t, text: (SEARCH_TYPE_MAP[t] ? SEARCH_TYPE_MAP[t].label : t) })));
+      filterSel.value = historyFilter;
+      filterSel.addEventListener('change', () => { historyFilter = filterSel.value; renderHistory(); });
+      historyEl.appendChild(filterSel);
+    }
+
+    const filtered = historyFilter === 'all' ? items : items.filter((it) => it.type === historyFilter);
+    const shownItems = historyExpanded ? filtered : filtered.slice(0, 12);
     const chips = h('div', { class: 'ghsa-hist-chips' });
 
     if (presetEditing) {
@@ -3880,7 +3933,7 @@ function mountAssistant(options) {
         chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyHistory(p); } });
         chips.appendChild(chip);
       });
-      items.slice(0, 12).forEach((item) => {
+      shownItems.forEach((item) => {
         const td = SEARCH_TYPE_MAP[item.type];
         const label = (td ? td.label : item.type) + ' · ' + (item.query || '（无条件）');
         const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
@@ -3901,6 +3954,13 @@ function mountAssistant(options) {
     }
 
     historyEl.appendChild(chips);
+
+    if (!presetEditing && filtered.length > 12) {
+      historyEl.appendChild(h('button', {
+        class: 'ghsa-hist-more', type: 'button',
+        onclick: () => { historyExpanded = !historyExpanded; renderHistory(); },
+      }, [historyExpanded ? '收起' : '更多 ' + (filtered.length - 12)]));
+    }
 
     if (!presetEditing && items.length) {
       historyEl.appendChild(h('button', {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findConflicts } from '../src/validate.js';
+import { findConflicts, findQueryWarnings } from '../src/validate.js';
 import { SEARCH_TYPE_MAP } from '../src/qualifiers.js';
 import { createState } from '../src/query-builder.js';
 
@@ -33,4 +33,14 @@ test('no false positives for valid combinations', () => {
   assert.equal(findConflicts(SEARCH_TYPE_MAP.issues, st({ state: 'closed', isUnmerged: true })).length, 0);
   assert.equal(findConflicts(SEARCH_TYPE_MAP.repositories, st({ stars: { op: '>', v1: '1' } })).length, 0);
   assert.equal(findConflicts(SEARCH_TYPE_MAP.issues, createState()).length, 0);
+});
+
+
+test('findQueryWarnings flags long queries and many qualifiers', () => {
+  assert.deepEqual(findQueryWarnings(''), []);
+  assert.deepEqual(findQueryWarnings('cats stars:>10'), []);
+  assert.equal(findQueryWarnings('a'.repeat(300)).length, 1);
+  assert.match(findQueryWarnings('a'.repeat(300))[0], /较长/);
+  const many = Array.from({ length: 22 }, (_, i) => 'topic:t' + i).join(' ');
+  assert.ok(findQueryWarnings(many).some((t) => /条件较多/.test(t)));
 });
