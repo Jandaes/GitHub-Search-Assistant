@@ -75,3 +75,11 @@ test('a fresh state and a parsed-empty state behave the same', () => {
   assert.equal(buildQuery(SEARCH_TYPE_MAP.repositories, parseQuery(SEARCH_TYPE_MAP.repositories, '')),
     buildQuery(SEARCH_TYPE_MAP.repositories, createState()));
 });
+
+test('multi-language OR parses back into an array', () => {
+  const st = parseQuery(SEARCH_TYPE_MAP.repositories, 'language:Python OR language:Go stars:>100');
+  assert.deepEqual(st.quals.language, ['Python', 'Go']);
+  const out = norm(buildQuery(SEARCH_TYPE_MAP.repositories, st));
+  assert.match(out, /language:Python OR language:Go/);
+  assert.match(out, /stars:>100/);
+});

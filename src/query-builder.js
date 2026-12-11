@@ -58,6 +58,23 @@ export function buildItemTerm(item, value, state, isCode) {
       term = `${q}:${arr.join(',')}`;
       break;
     }
+    case 'multiOr': {
+      let vals;
+      if (Array.isArray(value)) vals = value.map((v) => String(v).trim()).filter(Boolean);
+      else if (value !== undefined && value !== null && String(value).trim() !== '') vals = [String(value).trim()];
+      else vals = [];
+      if (!vals.length) return '';
+      const negPrefix = isCode ? 'NOT ' : '-';
+      const negAll = !!(state && state.negated && state.negated[item.key]);
+      const negList = (state && state._negValues && state._negValues[item.key]) || [];
+      const terms = vals.map((v) => `${q}:${quoteValue(v)}`);
+      const anyNeg = negAll || vals.some((v) => negList.indexOf(v) !== -1);
+      if (anyNeg) {
+        // excluding multiple values is an AND of exclusions
+        return terms.map((t) => negPrefix + t).join(' ');
+      }
+      return terms.join(' OR ');
+    }
     case 'multiRepeat': {
       const arr = Array.isArray(value) ? value.filter((x) => String(x).trim() !== '') : [];
       if (!arr.length) return '';
@@ -426,6 +443,18 @@ function assignItemValue(st, item, rawVal, negated) {
       if (!arr.length) return false;
       if (negated) return false; // `-in:name,body` has no UI form; keep verbatim
       st.quals[item.key] = arr;
+      return true;
+    }
+    case 'multiOr': {
+      const cur = st.quals[item.key];
+      if (Array.isArray(cur)) cur.push(val);
+      else if (cur !== undefined && cur !== null && String(cur).trim() !== '') st.quals[item.key] = [String(cur), val];
+      else st.quals[item.key] = val; // keep a single value as a string (round-trips exactly)
+      if (negated) {
+        st._negValues = st._negValues || {};
+        st._negValues[item.key] = st._negValues[item.key] || [];
+        st._negValues[item.key].push(val);
+      }
       return true;
     }
     case 'multiRepeat': {

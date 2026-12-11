@@ -148,7 +148,7 @@ test('buildSearchUrl gist base', () => {
 
 // ---------- data validation ----------
 
-const VALID_KINDS = new Set(['text', 'select', 'combo', 'multiCsv', 'multiRepeat', 'number', 'date', 'toggle']);
+const VALID_KINDS = new Set(['text', 'select', 'combo', 'multiCsv', 'multiRepeat', 'multiOr', 'number', 'date', 'toggle']);
 
 test('every search type is well formed and keys are unique', () => {
   assert.ok(SEARCH_TYPES.length >= 8, 'has a good number of search types');
@@ -178,4 +178,12 @@ test('every search type is well formed and keys are unique', () => {
       }
     }
   }
+});
+
+test('multiOr: single value stays a string, multiple values join with OR', () => {
+  const lang = item('language');
+  assert.equal(buildItemTerm(lang, 'Python', {}, false), 'language:Python');
+  assert.equal(buildItemTerm(lang, ['Python', 'Go'], {}, false), 'language:Python OR language:Go');
+  assert.equal(buildItemTerm(lang, ['Python', 'Go'], { negated: { language: true } }, false), '-language:Python -language:Go');
+  assert.equal(buildItemTerm(lang, [], {}, false), '');
 });

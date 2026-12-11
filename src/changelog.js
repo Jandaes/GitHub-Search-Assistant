@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.5.0',
+    date: '2026-12-11',
+    highlights: [
+      '语言支持「多选 OR」：输入多个语言（回车添加），自动生成 `language:Python OR language:Go`；单选行为保持不变，并提供语言建议。',
+      '新增「空状态引导」：没有历史/预设时，面板顶部显示 3 个可点击示例（热门 Python 仓库 / 待我审的 PR / 好上手的 issue）。',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-11',
     highlights: [

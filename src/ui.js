@@ -31,6 +31,12 @@ export const ICONS = {
 const SYNTAX_DOC_GENERAL = 'https://docs.github.com/zh/search-github/getting-started-with-searching-on-github/understanding-the-search-syntax';
 const SYNTAX_DOC_CODE = 'https://docs.github.com/zh/search-github/github-code-search/understanding-github-code-search-syntax';
 
+const QUICK_EXAMPLES = [
+  { label: '热门 Python 仓库', type: 'repositories', query: 'language:Python stars:>1000' },
+  { label: '待我审的 PR', type: 'pullrequests', query: 'is:pr review-requested:@me' },
+  { label: '好上手的 issue', type: 'issues', query: 'is:open label:"good first issue"' },
+];
+
 const OP_LIST = [
   { value: '>', label: '>' },
   { value: '>=', label: '>=' },
@@ -797,6 +803,14 @@ export function mountAssistant(options) {
         control.appendChild(chips);
         break;
       }
+      case 'multiOr': {
+        if (!Array.isArray(st.quals[it.key])) {
+          const v = st.quals[it.key];
+          st.quals[it.key] = (v !== undefined && v !== null && String(v).trim() !== '') ? [String(v)] : [];
+        }
+        control.appendChild(buildTagInput(it, st, onChange));
+        break;
+      }
       case 'multiRepeat': {
         control.appendChild(buildTagInput(it, st, onChange));
         break;
@@ -848,6 +862,13 @@ export function mountAssistant(options) {
     if (!Array.isArray(st.quals[it.key])) st.quals[it.key] = [];
     const box = h('div', { class: 'ghsa-taginput' });
     const input = h('input', { type: 'text', placeholder: it.placeholder || '输入后回车' });
+    if (it.options && it.options.length) {
+      const listId = 'ghsa-dl-' + activeTypeId + '-' + it.key;
+      input.setAttribute('list', listId);
+      const dl = h('datalist', { id: listId });
+      it.options.forEach((o) => dl.appendChild(h('option', { value: o.value })));
+      box.appendChild(dl);
+    }
     function rerender() {
       box.querySelectorAll('.ghsa-tag').forEach((n) => n.remove());
       st.quals[it.key].forEach((v, idx) => {
@@ -1089,7 +1110,24 @@ export function mountAssistant(options) {
     const presets = presetStore ? presetStore.list() : [];
     const items = histStore ? histStore.list() : [];
     historyEl.innerHTML = '';
-    if (!presets.length && !items.length && !presetEditing) { historyEl.style.display = 'none'; return; }
+    if (!presets.length && !items.length && !presetEditing) {
+      // First-run / empty state: offer a few clickable examples instead of a blank bar.
+      historyEl.style.display = 'flex';
+      historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '试试' }));
+      const ex = h('div', { class: 'ghsa-hist-chips' });
+      QUICK_EXAMPLES.forEach((example) => {
+        const td = SEARCH_TYPE_MAP[example.type];
+        const chip = h('div', { class: 'ghsa-hist-chip', role: 'button', tabindex: '0', title: example.query });
+        chip.appendChild(svg(td ? td.icon : 'search'));
+        chip.appendChild(h('span', { class: 'ghsa-hist-label', text: example.label }));
+        const go = () => applyHistory({ type: example.type, query: example.query, sort: '' });
+        chip.addEventListener('click', go);
+        chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        ex.appendChild(chip);
+      });
+      historyEl.appendChild(ex);
+      return;
+    }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
     const chips = h('div', { class: 'ghsa-hist-chips' });

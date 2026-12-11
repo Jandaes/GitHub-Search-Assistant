@@ -377,7 +377,7 @@ test('buildSearchUrl: option without order emits no order param', () => {
 // ============================================================
 // 9. Data sanity
 // ============================================================
-const VALID_KINDS = new Set(['text', 'select', 'combo', 'multiCsv', 'multiRepeat', 'number', 'date', 'toggle']);
+const VALID_KINDS = new Set(['text', 'select', 'combo', 'multiCsv', 'multiRepeat', 'multiOr', 'number', 'date', 'toggle']);
 
 test('data: every type is well-formed, ids/labels/docs present, ids unique', () => {
   assert.ok(SEARCH_TYPES.length >= 11, 'expected at least 11 search types');

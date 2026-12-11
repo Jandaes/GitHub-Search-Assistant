@@ -63,7 +63,7 @@ function languageBlock() {
     id: 'language',
     title: '语言',
     items: [
-      { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 JavaScript', allowNegate: true },
+      { key: 'language', label: '语言 language:', kind: 'multiOr', qualifier: 'language', options: langOptions, placeholder: '输入语言后回车，可多选', allowNegate: true },
     ],
   };
 }
@@ -731,7 +731,7 @@ export const SEARCH_TYPES = [
         title: '内容筛选',
         items: [
           { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 .bashrc' },
-          { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 html' },
+          { key: 'language', label: '语言 language:', kind: 'multiOr', qualifier: 'language', options: langOptions, placeholder: '输入语言后回车，可多选' },
           { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 coffee' },
         ],
       },

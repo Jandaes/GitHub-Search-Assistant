@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.4.0
+// @version      1.5.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -604,7 +604,7 @@ function languageBlock() {
     id: 'language',
     title: '语言',
     items: [
-      { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 JavaScript', allowNegate: true },
+      { key: 'language', label: '语言 language:', kind: 'multiOr', qualifier: 'language', options: langOptions, placeholder: '输入语言后回车，可多选', allowNegate: true },
     ],
   };
 }
@@ -1272,7 +1272,7 @@ const SEARCH_TYPES = [
         title: '内容筛选',
         items: [
           { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 .bashrc' },
-          { key: 'language', label: '语言 language:', kind: 'combo', qualifier: 'language', options: langOptions, placeholder: '如 html' },
+          { key: 'language', label: '语言 language:', kind: 'multiOr', qualifier: 'language', options: langOptions, placeholder: '输入语言后回车，可多选' },
           { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 coffee' },
         ],
       },
@@ -1345,6 +1345,23 @@ function buildItemTerm(item, value, state, isCode) {
       if (!arr.length) return '';
       term = `${q}:${arr.join(',')}`;
       break;
+    }
+    case 'multiOr': {
+      let vals;
+      if (Array.isArray(value)) vals = value.map((v) => String(v).trim()).filter(Boolean);
+      else if (value !== undefined && value !== null && String(value).trim() !== '') vals = [String(value).trim()];
+      else vals = [];
+      if (!vals.length) return '';
+      const negPrefix = isCode ? 'NOT ' : '-';
+      const negAll = !!(state && state.negated && state.negated[item.key]);
+      const negList = (state && state._negValues && state._negValues[item.key]) || [];
+      const terms = vals.map((v) => `${q}:${quoteValue(v)}`);
+      const anyNeg = negAll || vals.some((v) => negList.indexOf(v) !== -1);
+      if (anyNeg) {
+        // excluding multiple values is an AND of exclusions
+        return terms.map((t) => negPrefix + t).join(' ');
+      }
+      return terms.join(' OR ');
     }
     case 'multiRepeat': {
       const arr = Array.isArray(value) ? value.filter((x) => String(x).trim() !== '') : [];
@@ -1714,6 +1731,18 @@ function assignItemValue(st, item, rawVal, negated) {
       if (!arr.length) return false;
       if (negated) return false; // `-in:name,body` has no UI form; keep verbatim
       st.quals[item.key] = arr;
+      return true;
+    }
+    case 'multiOr': {
+      const cur = st.quals[item.key];
+      if (Array.isArray(cur)) cur.push(val);
+      else if (cur !== undefined && cur !== null && String(cur).trim() !== '') st.quals[item.key] = [String(cur), val];
+      else st.quals[item.key] = val; // keep a single value as a string (round-trips exactly)
+      if (negated) {
+        st._negValues = st._negValues || {};
+        st._negValues[item.key] = st._negValues[item.key] || [];
+        st._negValues[item.key].push(val);
+      }
       return true;
     }
     case 'multiRepeat': {
@@ -2364,6 +2393,14 @@ function findConflicts(typeDef, state) {
 
 const CHANGELOG = [
   {
+    version: '1.5.0',
+    date: '2026-12-11',
+    highlights: [
+      '语言支持「多选 OR」：输入多个语言（回车添加），自动生成 `language:Python OR language:Go`；单选行为保持不变，并提供语言建议。',
+      '新增「空状态引导」：没有历史/预设时，面板顶部显示 3 个可点击示例（热门 Python 仓库 / 待我审的 PR / 好上手的 issue）。',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-11',
     highlights: [
@@ -2485,6 +2522,12 @@ const ICONS = {
 // Official GitHub syntax documentation links (used by the footer "查看语法文档").
 const SYNTAX_DOC_GENERAL = 'https://docs.github.com/zh/search-github/getting-started-with-searching-on-github/understanding-the-search-syntax';
 const SYNTAX_DOC_CODE = 'https://docs.github.com/zh/search-github/github-code-search/understanding-github-code-search-syntax';
+
+const QUICK_EXAMPLES = [
+  { label: '热门 Python 仓库', type: 'repositories', query: 'language:Python stars:>1000' },
+  { label: '待我审的 PR', type: 'pullrequests', query: 'is:pr review-requested:@me' },
+  { label: '好上手的 issue', type: 'issues', query: 'is:open label:"good first issue"' },
+];
 
 const OP_LIST = [
   { value: '>', label: '>' },
@@ -3252,6 +3295,14 @@ function mountAssistant(options) {
         control.appendChild(chips);
         break;
       }
+      case 'multiOr': {
+        if (!Array.isArray(st.quals[it.key])) {
+          const v = st.quals[it.key];
+          st.quals[it.key] = (v !== undefined && v !== null && String(v).trim() !== '') ? [String(v)] : [];
+        }
+        control.appendChild(buildTagInput(it, st, onChange));
+        break;
+      }
       case 'multiRepeat': {
         control.appendChild(buildTagInput(it, st, onChange));
         break;
@@ -3303,6 +3354,13 @@ function mountAssistant(options) {
     if (!Array.isArray(st.quals[it.key])) st.quals[it.key] = [];
     const box = h('div', { class: 'ghsa-taginput' });
     const input = h('input', { type: 'text', placeholder: it.placeholder || '输入后回车' });
+    if (it.options && it.options.length) {
+      const listId = 'ghsa-dl-' + activeTypeId + '-' + it.key;
+      input.setAttribute('list', listId);
+      const dl = h('datalist', { id: listId });
+      it.options.forEach((o) => dl.appendChild(h('option', { value: o.value })));
+      box.appendChild(dl);
+    }
     function rerender() {
       box.querySelectorAll('.ghsa-tag').forEach((n) => n.remove());
       st.quals[it.key].forEach((v, idx) => {
@@ -3544,7 +3602,24 @@ function mountAssistant(options) {
     const presets = presetStore ? presetStore.list() : [];
     const items = histStore ? histStore.list() : [];
     historyEl.innerHTML = '';
-    if (!presets.length && !items.length && !presetEditing) { historyEl.style.display = 'none'; return; }
+    if (!presets.length && !items.length && !presetEditing) {
+      // First-run / empty state: offer a few clickable examples instead of a blank bar.
+      historyEl.style.display = 'flex';
+      historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '试试' }));
+      const ex = h('div', { class: 'ghsa-hist-chips' });
+      QUICK_EXAMPLES.forEach((example) => {
+        const td = SEARCH_TYPE_MAP[example.type];
+        const chip = h('div', { class: 'ghsa-hist-chip', role: 'button', tabindex: '0', title: example.query });
+        chip.appendChild(svg(td ? td.icon : 'search'));
+        chip.appendChild(h('span', { class: 'ghsa-hist-label', text: example.label }));
+        const go = () => applyHistory({ type: example.type, query: example.query, sort: '' });
+        chip.addEventListener('click', go);
+        chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        ex.appendChild(chip);
+      });
+      historyEl.appendChild(ex);
+      return;
+    }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
     const chips = h('div', { class: 'ghsa-hist-chips' });

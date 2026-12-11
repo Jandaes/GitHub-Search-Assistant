@@ -226,7 +226,7 @@ test('clicking the search box on /search?q=... refills the panel fields', () => 
   assert.equal(shadow.querySelector('.ghsa-kw-input').value, 'machine learning');
   const lang = [...shadow.querySelectorAll('.ghsa-field')]
     .find((f) => /language:/.test(f.querySelector('.ghsa-field-label').textContent));
-  assert.equal(lang.querySelector('input').value, 'Python');
+  assert.match(lang.textContent, /Python/, 'language value restored as a tag');
   assert.ok(shadow.querySelector('.ghsa-negate.on'), 'negation restored');
   assert.equal(shadow.querySelector('.ghsa-sort-row select').value, 'stars');
 });
@@ -607,4 +607,32 @@ test('export/import links exist and exportConfigJSON is valid', () => {
   assert.equal(json.app, 'github-search-assistant');
   assert.ok(Array.isArray(json.history));
   assert.ok(Array.isArray(json.presets));
+});
+
+test('language multi-select builds OR and offers suggestions', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const langField = [...shadow.querySelectorAll('.ghsa-field')].find((f) => /language:/.test(f.querySelector('.ghsa-field-label').textContent));
+  const input = langField.querySelector('.ghsa-taginput input');
+  assert.ok(input.getAttribute('list'), 'datalist attached');
+  assert.ok(shadow.querySelector('datalist option[value="Python"]'), 'language suggestions present');
+  input.value = 'Python';
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  input.value = 'Go';
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /language:Python OR language:Go/);
+});
+
+test('empty state offers clickable example searches', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const example = [...shadow.querySelectorAll('.ghsa-hist-chip')].find((c) => /热门 Python 仓库/.test(c.textContent));
+  assert.ok(example, 'example chip shown');
+  example.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /language:Python/);
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
 });
