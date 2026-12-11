@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = __dirname;
 
-const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'ui.js', 'main.js'];
+const ORDER = ['styles.js', 'qualifiers.js', 'query-builder.js', 'regex-builder.js', 'ui.js', 'main.js'];
 
 let body = '';
 for (const file of ORDER) {

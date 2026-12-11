@@ -363,6 +363,82 @@ select.ghsa-connector { appearance: none; }
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }
 
+/* ---------- visual regex builder ---------- */
+.ghsa-kw-block { display: flex; flex-direction: column; gap: 8px; }
+.ghsa-kw-row { flex-wrap: wrap; }
+.ghsa-kw-input { min-width: 160px; }
+.ghsa-rb-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--sans); font-size: 11.5px; padding: 5px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.ghsa-rb-toggle.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.ghsa-rb-toggle svg { width: 13px; height: 13px; }
+.ghsa-rb {
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-subtle); padding: 10px 12px;
+}
+.ghsa-rb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ghsa-rb-title { font-size: 12px; font-weight: 650; color: var(--accent); flex: 0 0 auto; }
+.ghsa-rb-hint { font-size: 11px; color: var(--fg-faint); flex: 1 1 auto; min-width: 120px; }
+.ghsa-rb-preset { max-width: 150px; font-size: 12px; padding: 5px 8px; }
+.ghsa-rb-mini {
+  font-family: var(--sans); font-size: 11px; padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-mini:hover { color: var(--fg); border-color: var(--border-strong); }
+.ghsa-rb-steps { display: flex; flex-direction: column; gap: 6px; }
+.ghsa-rb-step {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 6px 8px;
+}
+.ghsa-rb-idx {
+  flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font: 600 10px var(--mono);
+  display: grid; place-items: center;
+}
+.ghsa-rb-type { min-width: 140px; }
+.ghsa-rb-val { flex: 1 1 140px; min-width: 100px; }
+.ghsa-rb-quant { width: 110px; flex: 0 0 auto; }
+.ghsa-rb-step .ghsa-num { width: 64px; }
+.ghsa-rb-dash { font-size: 11px; color: var(--fg-faint); }
+.ghsa-rb-del {
+  flex: 0 0 auto; width: 24px; height: 24px; border: 1px solid transparent;
+  background: transparent; color: var(--fg-faint); border-radius: 6px; cursor: pointer;
+  display: grid; place-items: center;
+}
+.ghsa-rb-del:hover { color: var(--danger); border-color: var(--danger); }
+.ghsa-rb-del svg { width: 13px; height: 13px; }
+.ghsa-rb-add {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11.5px; padding: 4px 9px; border-radius: 6px;
+  border: 1px dashed var(--border-strong); background: transparent; color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-add:hover { color: var(--accent); border-color: var(--accent); }
+.ghsa-rb-add svg { width: 13px; height: 13px; }
+.ghsa-rb-desc { font-size: 11.5px; color: var(--fg-muted); line-height: 1.5; }
+.ghsa-rb-err { font-size: 11.5px; color: var(--danger); }
+.ghsa-rb-err:empty { display: none; }
+.ghsa-rb-testwrap { display: flex; flex-direction: column; gap: 6px; }
+.ghsa-rb-testlabel { font-size: 11px; font-weight: 600; color: var(--fg-faint); }
+.ghsa-rb-test {
+  width: 100%; box-sizing: border-box; font: 12px var(--mono); color: var(--fg);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xs);
+  padding: 7px 9px; resize: vertical; min-height: 44px; outline: none;
+}
+.ghsa-rb-test:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-rb-out { font: 12px var(--mono); }
+.ghsa-rb-out .ph { color: var(--fg-faint); font-style: italic; font-family: var(--sans); }
+.ghsa-rb-out pre {
+  margin: 4px 0 0; padding: 8px 10px; background: var(--bg-inset);
+  border: 1px solid var(--border); border-radius: var(--radius-xs);
+  white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto;
+}
+.ghsa-rb-out mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
+.ghsa-rb-count { font: 600 11px var(--sans); color: var(--accent); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }
@@ -1611,6 +1687,302 @@ function assignItemValue(st, item, rawVal, negated) {
   }
 }
 
+// ================= src/regex-builder.js =================
+// ===== regex-builder.js =====
+// A mouse-friendly regex builder for people who don't know regex.
+// Produces GitHub-code-search-compatible regex (no look-around).
+//
+// A "step" is one fragment of the pattern, e.g.:
+//   { type: 'digit', quant: 'range', n: 1, m: 3 }  ->  \d{1,3}
+//   { type: 'text', value: 'error', quant: '1' }   ->  error
+//   { type: 'start' }                              ->  ^
+
+const REGEX_TYPES = [
+  { value: 'text', label: '文本（原样匹配）' },
+  { value: 'any', label: '任意字符' },
+  { value: 'digit', label: '数字 0-9' },
+  { value: 'letter', label: '字母 a-z / A-Z' },
+  { value: 'lower', label: '小写字母' },
+  { value: 'upper', label: '大写字母' },
+  { value: 'alnum', label: '字母或数字' },
+  { value: 'word', label: '字母/数字/下划线' },
+  { value: 'space', label: '空白字符' },
+  { value: 'class', label: '自定义字符集合' },
+  { value: 'group', label: '分组 / 或' },
+  { value: 'start', label: '行首 ^' },
+  { value: 'end', label: '行尾 $' },
+  { value: 'boundary', label: '单词边界' },
+];
+
+const REGEX_QUANTS = [
+  { value: '1', label: '1 次' },
+  { value: '?', label: '0 或 1 次' },
+  { value: '*', label: '0 次或更多' },
+  { value: '+', label: '1 次或更多' },
+  { value: 'n', label: '正好 N 次' },
+  { value: 'range', label: 'N 到 M 次' },
+];
+
+// Ready-made patterns for common needs (kept GitHub-regex compatible).
+const REGEX_PRESETS = [
+  { label: '电子邮箱', value: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}' },
+  { label: '网址 URL', value: 'https?://[^\\s]+' },
+  { label: 'IPv4 地址', value: '\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}' },
+  { label: '日期 YYYY-MM-DD', value: '\\d{4}-\\d{1,2}-\\d{1,2}' },
+  { label: '时间 HH:MM', value: '\\d{1,2}:\\d{2}' },
+  { label: '十六进制颜色', value: '#[0-9a-fA-F]{3,8}' },
+  { label: '中文字符', value: '[\\u4e00-\\u9fa5]+' },
+  { label: '单词 TODO', value: '\\bTODO\\b' },
+  { label: '版本号 x.y.z', value: '\\d+\\.\\d+\\.\\d+' },
+];
+
+/** Escape a literal string so it matches itself in a regex. */
+function escapeRegex(s) {
+  return String(s == null ? '' : s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function stepToRegex(step) {
+  if (!step) return '';
+  const t = step.type || 'text';
+  if (t === 'start') return '^';
+  if (t === 'end') return '$';
+  if (t === 'boundary') return '\\b';
+
+  let core;
+  switch (t) {
+    case 'any': core = '.'; break;
+    case 'digit': core = '\\d'; break;
+    case 'word': core = '\\w'; break;
+    case 'space': core = '\\s'; break;
+    case 'letter': core = '[a-zA-Z]'; break;
+    case 'lower': core = '[a-z]'; break;
+    case 'upper': core = '[A-Z]'; break;
+    case 'alnum': core = '[a-zA-Z0-9]'; break;
+    case 'class': {
+      const cv = String(step.value == null ? '' : step.value);
+      core = cv ? '[' + cv + ']' : '';
+      break;
+    }
+    case 'group': core = '(?:' + String(step.value == null ? '' : step.value) + ')'; break;
+    case 'text':
+    default:
+      core = escapeRegex(step.value);
+      break;
+  }
+
+  if (!core) return '';
+  const q = step.quant || '1';
+  if (q === '1') return core;
+
+  // A quantifier binds to the last character only, so wrap multi-char literals.
+  let base = core;
+  if (t === 'text' && core.length > 1) base = '(?:' + core + ')';
+
+  if (q === '?') return base + '?';
+  if (q === '*') return base + '*';
+  if (q === '+') return base + '+';
+  const n = Math.max(0, parseInt(step.n, 10) || 0);
+  if (q === 'n') return base + '{' + Math.max(1, n) + '}';
+  if (q === 'range') {
+    // An empty upper bound means "n or more" (e.g. {2,}).
+    if (step.m === '' || step.m === null || step.m === undefined) {
+      return base + '{' + n + ',}';
+    }
+    const m = Math.max(0, parseInt(step.m, 10) || 0);
+    return base + '{' + n + ',' + m + '}';
+  }
+  return base;
+}
+
+/** Build the regex string from an ordered list of steps. */
+function buildRegexFromSteps(steps) {
+  if (!Array.isArray(steps)) return '';
+  return steps.map(stepToRegex).join('');
+}
+
+const TYPE_LABEL = {
+  text: '文本',
+  any: '任意字符',
+  digit: '数字',
+  letter: '字母',
+  lower: '小写字母',
+  upper: '大写字母',
+  alnum: '字母或数字',
+  word: '字母/数字/下划线',
+  space: '空白字符',
+  class: '字符集合',
+  group: '分组',
+  start: '行首',
+  end: '行尾',
+  boundary: '单词边界',
+};
+
+function quantLabel(step) {
+  const q = step.quant || '1';
+  if (q === '1') return '1次';
+  if (q === '?') return '0或1次';
+  if (q === '*') return '0次或更多';
+  if (q === '+') return '1次或更多';
+  if (q === 'n') return `正好${step.n || 1}次`;
+  if (q === 'range') return `${step.n || 0}到${step.m || 0}次`;
+  return '';
+}
+
+/** Human-readable Chinese description, e.g. “任意字符（1次），然后 数字（1到3次）”. */
+function describeSteps(steps) {
+  if (!Array.isArray(steps) || !steps.length) return '（还没有片段）';
+  return steps.map((s) => {
+    const t = s.type || 'text';
+    let label = TYPE_LABEL[t] || t;
+    if (t === 'text' && s.value) label += `“${s.value}”`;
+    else if (t === 'class' && s.value) label += ` [${s.value}]`;
+    else if (t === 'group' && s.value) label += ` (${s.value})`;
+    if (t === 'start' || t === 'end' || t === 'boundary') return label;
+    return `${label}（${quantLabel(s)}）`;
+  }).join('，然后 ');
+}
+
+/**
+ * Best-effort conversion of an existing regex into builder steps.
+ * Returns null when the pattern uses constructs the builder can't represent
+ * (look-around, backreferences, ...), so the UI can fall back to raw editing.
+ */
+function parseRegexToSteps(pattern) {
+  let s = String(pattern == null ? '' : pattern).trim();
+  // tolerate surrounding slashes from the keyword UI
+  if (s.length > 1 && s[0] === '/' && s[s.length - 1] === '/') s = s.slice(1, -1);
+  if (!s) return [];
+
+  const steps = [];
+  let i = 0;
+
+  const readQuant = () => {
+    const c = s[i];
+    if (c === '?') { i += 1; return { quant: '?' }; }
+    if (c === '*') { i += 1; return { quant: '*' }; }
+    if (c === '+') { i += 1; return { quant: '+' }; }
+    if (c === '{') {
+      const m = /^\{(\d+)(,(\d*))?\}/.exec(s.slice(i));
+      if (m) {
+        i += m[0].length;
+        if (m[2] === undefined) return { quant: 'n', n: m[1] };
+        return { quant: 'range', n: m[1], m: m[3] || '' };
+      }
+    }
+    return null;
+  };
+
+  const pushWithQuant = (step) => {
+    const q = readQuant();
+    if (q) Object.assign(step, q);
+    else step.quant = '1';
+    steps.push(step);
+  };
+
+  while (i < s.length) {
+    const c = s[i];
+
+    if (c === '^') { steps.push({ type: 'start' }); i += 1; continue; }
+    if (c === '$') { steps.push({ type: 'end' }); i += 1; continue; }
+
+    if (c === '\\') {
+      const n = s[i + 1];
+      if (n === 'd') { i += 2; pushWithQuant({ type: 'digit' }); continue; }
+      if (n === 'w') { i += 2; pushWithQuant({ type: 'word' }); continue; }
+      if (n === 's') { i += 2; pushWithQuant({ type: 'space' }); continue; }
+      if (n === 'b') { i += 2; steps.push({ type: 'boundary' }); continue; }
+      if (n === undefined) return null;
+      // escaped literal character (e.g. \. \+ \\)
+      i += 2;
+      pushWithQuant({ type: 'text', value: n });
+      continue;
+    }
+
+    if (c === '.') { i += 1; pushWithQuant({ type: 'any' }); continue; }
+
+    if (c === '[') {
+      const end = s.indexOf(']', i + 1);
+      if (end < 0) return null;
+      const body = s.slice(i + 1, end);
+      i = end + 1;
+      let type = 'class';
+      let value = body;
+      if (body === 'a-zA-Z') { type = 'letter'; value = ''; }
+      else if (body === 'a-z') { type = 'lower'; value = ''; }
+      else if (body === 'A-Z') { type = 'upper'; value = ''; }
+      else if (body === 'a-zA-Z0-9' || body === '0-9a-zA-Z') { type = 'alnum'; value = ''; }
+      else if (body === '0-9') { type = 'digit'; value = ''; }
+      pushWithQuant({ type, value, quant: '1' });
+      continue;
+    }
+
+    if (c === '(') {
+      let depth = 0;
+      let j = i;
+      for (; j < s.length; j += 1) {
+        if (s[j] === '(') depth += 1;
+        else if (s[j] === ')') { depth -= 1; if (depth === 0) break; }
+      }
+      if (j >= s.length) return null;
+      let inner = s.slice(i + 1, j);
+      if (inner.startsWith('?:')) inner = inner.slice(2);
+      if (inner.startsWith('?')) return null; // look-around / flags unsupported
+      i = j + 1;
+      pushWithQuant({ type: 'group', value: inner, quant: '1' });
+      continue;
+    }
+
+    if (c === '|' || c === ')') return null; // top-level alternation handled only inside groups
+
+    // literal run
+    let j = i;
+    let lit = '';
+    while (j < s.length && !'^$\\.[()?*+{|'.includes(s[j])) { lit += s[j]; j += 1; }
+    if (!lit) return null;
+    i = j;
+    const q = readQuant();
+    if (q && lit.length > 1) {
+      // In a regex the quantifier binds to the LAST character only, so keep
+      // `https?` as `http` + `s?` instead of grouping the whole word.
+      steps.push({ type: 'text', value: lit.slice(0, -1), quant: '1' });
+      steps.push({ type: 'text', value: lit.slice(-1), ...q });
+    } else {
+      steps.push({ type: 'text', value: lit, quant: '1', ...(q || {}) });
+    }
+  }
+
+  return steps;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/** Highlight matches of `pattern` inside `text` (safe HTML). */
+function testRegex(pattern, text) {
+  let re;
+  try {
+    re = new RegExp(pattern, 'gm');
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+  const src = String(text == null ? '' : text);
+  let out = '';
+  let last = 0;
+  let count = 0;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    count += 1;
+    out += escapeHtml(src.slice(last, m.index));
+    out += '<mark>' + escapeHtml(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+    if (m[0] === '') re.lastIndex += 1; // avoid an infinite loop on empty matches
+    if (count > 5000) break;
+  }
+  out += escapeHtml(src.slice(last));
+  return { ok: true, count, html: out };
+}
+
 // ================= src/ui.js =================
 // ===== ui.js =====
 // Builds the modal UI inside a Shadow DOM and wires it to the query builder.
@@ -1629,6 +2001,7 @@ const ICONS = {
   topic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
   package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
   wiki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   gist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -2037,6 +2410,14 @@ function mountAssistant(options) {
     const input = h('input', { class: 'ghsa-input ghsa-kw-input', type: 'text', placeholder: i === 0 ? (t.keywordLabel || '输入关键词…') : '追加关键词…' });
     input.value = row.value || '';
     input.addEventListener('input', () => { row.value = input.value; markManualOff(st); updatePreview(); });
+    // Keep the visual builder in sync once the user leaves a hand-edited regex.
+    input.addEventListener('blur', () => {
+      if (row.mode !== 'regex' || !row.builderOpen || !row._rbApi) return;
+      const parsed = parseRegexToSteps(row.value || '');
+      if (parsed) { row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }]; row.stepsError = ''; }
+      else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
+      row._rbApi.rerender();
+    });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
     rowEl.appendChild(input);
 
@@ -2046,8 +2427,27 @@ function mountAssistant(options) {
       if ((row.mode || 'normal') === v) o.selected = true;
       mode.appendChild(o);
     });
-    mode.addEventListener('change', () => { row.mode = mode.value; markManualOff(st); updatePreview(); });
+    mode.addEventListener('change', () => {
+      row.mode = mode.value;
+      if (row.mode === 'regex') { row.builderOpen = true; ensureBuilderSteps(row); }
+      else { row.builderOpen = false; }
+      markManualOff(st);
+      renderBody();
+      updatePreview();
+    });
     rowEl.appendChild(mode);
+
+    if ((row.mode || 'normal') === 'regex') {
+      rowEl.appendChild(h('button', {
+        class: 'ghsa-rb-toggle' + (row.builderOpen ? ' on' : ''), type: 'button',
+        title: '可视化正则编辑器（用鼠标拼出正则）',
+        onclick: () => {
+          row.builderOpen = !row.builderOpen;
+          if (row.builderOpen) ensureBuilderSteps(row);
+          renderBody(); updatePreview();
+        },
+      }, [svg('sliders'), '可视化']));
+    }
 
     if (st.keywords.rows.length > 1) {
       rowEl.appendChild(h('button', { class: 'ghsa-kw-remove', title: '移除', onclick: () => {
@@ -2056,7 +2456,185 @@ function mountAssistant(options) {
     } else {
       rowEl.appendChild(h('span', { style: 'width:28px;flex:0 0 auto' }));
     }
-    return rowEl;
+
+    const block = h('div', { class: 'ghsa-kw-block' }, [rowEl]);
+    if ((row.mode || 'normal') === 'regex' && row.builderOpen) {
+      block.appendChild(buildRegexBuilder(st, row));
+    }
+    return block;
+  }
+
+  function ensureBuilderSteps(row) {
+    if (Array.isArray(row.steps)) return;
+    const parsed = parseRegexToSteps(row.value || '');
+    if (parsed) {
+      row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }];
+      row.stepsError = '';
+    } else {
+      row.steps = [];
+      row.stepsError = '当前正则包含可视化编辑器暂不支持的语法（如环视、反向引用）。你可以直接在上方输入框手动修改。';
+    }
+  }
+
+  // ---------- visual regex builder ----------
+  function buildRegexBuilder(st, row) {
+    const panel = h('div', { class: 'ghsa-rb' });
+
+    const preset = h('select', { class: 'ghsa-select ghsa-rb-preset' });
+    preset.appendChild(h('option', { value: '', text: '常用正则…' }));
+    REGEX_PRESETS.forEach((p) => preset.appendChild(h('option', { value: p.value, text: p.label })));
+    preset.addEventListener('change', () => {
+      if (!preset.value) return;
+      row.value = preset.value;
+      row.steps = parseRegexToSteps(preset.value) || [];
+      row.stepsError = '';
+      syncInput(); rerender(); commit();
+      preset.value = '';
+    });
+
+    const syncBtn = h('button', {
+      class: 'ghsa-rb-mini', type: 'button', title: '把上方输入框里的正则同步成可视化片段',
+      onclick: () => {
+        const parsed = parseRegexToSteps(row.value || '');
+        if (parsed) {
+          row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }];
+          row.stepsError = '';
+        } else {
+          row.steps = [];
+          row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。';
+        }
+        rerender(); commit();
+      },
+    }, ['同步手写']);
+
+    panel.appendChild(h('div', { class: 'ghsa-rb-head' }, [
+      h('span', { class: 'ghsa-rb-title', text: '可视化正则' }),
+      h('span', { class: 'ghsa-rb-hint', text: '按顺序拼接片段，自动生成上方正则；不熟悉正则也能用' }),
+      preset,
+      syncBtn,
+    ]));
+
+    const stepsEl = h('div', { class: 'ghsa-rb-steps' });
+    panel.appendChild(stepsEl);
+
+    panel.appendChild(h('button', {
+      class: 'ghsa-rb-add', type: 'button',
+      onclick: () => { row.steps.push({ type: 'any', quant: '1' }); rerender(); commit(); },
+    }, [svg('plus'), '添加片段']));
+
+    const descEl = h('div', { class: 'ghsa-rb-desc' });
+    const errEl = h('div', { class: 'ghsa-rb-err' });
+    panel.appendChild(descEl);
+    panel.appendChild(errEl);
+
+    const ta = h('textarea', { class: 'ghsa-rb-test', rows: '2', placeholder: '粘贴一段示例文本，实时查看匹配结果…' });
+    ta.value = row.testText || '';
+    const out = h('div', { class: 'ghsa-rb-out' });
+    panel.appendChild(h('div', { class: 'ghsa-rb-testwrap' }, [
+      h('div', { class: 'ghsa-rb-testlabel', text: '测试文本' }), ta, out,
+    ]));
+    ta.addEventListener('input', () => { row.testText = ta.value; updateTest(); });
+
+    function syncInput() {
+      const block = panel.closest('.ghsa-kw-block');
+      const inp = block && block.querySelector('.ghsa-kw-input');
+      if (inp) inp.value = row.value || '';
+    }
+    function commit() {
+      row.value = buildRegexFromSteps(row.steps || []);
+      syncInput();
+      markManualOff(st);
+      updatePreview();
+      updateTest();
+    }
+    function updateTest() {
+      const pattern = buildRegexFromSteps(row.steps || []);
+      if (!pattern) { out.innerHTML = '<span class="ph">添加片段后，在这里测试匹配…</span>'; return; }
+      if (!ta.value) { out.innerHTML = '<span class="ph">粘贴示例文本，查看高亮匹配…</span>'; return; }
+      const res = testRegex(pattern, ta.value);
+      if (!res.ok) { out.innerHTML = '<span class="ghsa-rb-err">正则无效：' + safeText(res.error) + '</span>'; return; }
+      out.innerHTML = '<div class="ghsa-rb-count">' + res.count + ' 处匹配</div><pre>' + res.html + '</pre>';
+    }
+    function rerender() {
+      stepsEl.innerHTML = '';
+      (row.steps || []).forEach((step, idx) => stepsEl.appendChild(renderRegexStep(row, step, idx, { rerender, commit })));
+      descEl.textContent = '说明：' + describeSteps(row.steps || []);
+      errEl.textContent = row.stepsError || '';
+      updateTest();
+    }
+
+    row._rbApi = { rerender, commit };
+    rerender();
+    return panel;
+  }
+
+  function renderRegexStep(row, step, idx, api) {
+    const type = step.type || 'text';
+    const line = h('div', { class: 'ghsa-rb-step' });
+    line.appendChild(h('span', { class: 'ghsa-rb-idx', text: String(idx + 1) }));
+
+    const typeSel = h('select', { class: 'ghsa-select ghsa-rb-type' });
+    REGEX_TYPES.forEach((t) => {
+      const o = h('option', { value: t.value, text: t.label });
+      if (type === t.value) o.selected = true;
+      typeSel.appendChild(o);
+    });
+    typeSel.addEventListener('change', () => {
+      step.type = typeSel.value;
+      if (['text', 'class', 'group'].includes(step.type) && step.value == null) step.value = '';
+      if (['start', 'end', 'boundary'].includes(step.type)) step.quant = '1';
+      api.rerender(); api.commit();
+    });
+    line.appendChild(typeSel);
+
+    if (['text', 'class', 'group'].includes(type)) {
+      const val = h('input', {
+        class: 'ghsa-input ghsa-rb-val', type: 'text',
+        placeholder: type === 'class' ? '如 a-z0-9_' : type === 'group' ? '用 | 分隔，如 cat|dog' : '要匹配的文字（自动转义）',
+      });
+      val.value = step.value == null ? '' : step.value;
+      val.addEventListener('input', () => { step.value = val.value; api.commit(); });
+      line.appendChild(val);
+    }
+
+    const isAnchor = ['start', 'end', 'boundary'].includes(type);
+    const quant = h('select', { class: 'ghsa-select ghsa-rb-quant' });
+    REGEX_QUANTS.forEach((q) => {
+      const o = h('option', { value: q.value, text: q.label });
+      if ((step.quant || '1') === q.value) o.selected = true;
+      quant.appendChild(o);
+    });
+    if (isAnchor) quant.disabled = true;
+    quant.addEventListener('change', () => {
+      step.quant = quant.value;
+      if (step.quant === 'n' && (step.n == null || step.n === '')) step.n = 1;
+      if (step.quant === 'range') {
+        if (step.n == null || step.n === '') step.n = 1;
+        if (step.m == null || step.m === '') step.m = 3;
+      }
+      api.rerender(); api.commit();
+    });
+    line.appendChild(quant);
+
+    if (step.quant === 'n') {
+      const n = h('input', { class: 'ghsa-num', type: 'number', min: '1', value: step.n || 1 });
+      n.addEventListener('input', () => { step.n = n.value; api.commit(); });
+      line.appendChild(n);
+    } else if (step.quant === 'range') {
+      const n = h('input', { class: 'ghsa-num', type: 'number', min: '0', placeholder: 'N', value: step.n == null ? '' : step.n });
+      const m = h('input', { class: 'ghsa-num', type: 'number', min: '0', placeholder: 'M', value: step.m == null ? '' : step.m });
+      n.addEventListener('input', () => { step.n = n.value; api.commit(); });
+      m.addEventListener('input', () => { step.m = m.value; api.commit(); });
+      line.appendChild(n);
+      line.appendChild(h('span', { class: 'ghsa-rb-dash', text: '至' }));
+      line.appendChild(m);
+    }
+
+    line.appendChild(h('button', {
+      class: 'ghsa-rb-del', type: 'button', title: '删除此片段',
+      onclick: () => { row.steps.splice(idx, 1); api.rerender(); api.commit(); },
+    }, [svg('x')]));
+    return line;
   }
 
   function renderGroup(group, st) {

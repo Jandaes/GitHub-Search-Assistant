@@ -15,6 +15,7 @@ export const ICONS = {
   topic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
   package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
   wiki: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   gist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -423,6 +424,14 @@ export function mountAssistant(options) {
     const input = h('input', { class: 'ghsa-input ghsa-kw-input', type: 'text', placeholder: i === 0 ? (t.keywordLabel || '输入关键词…') : '追加关键词…' });
     input.value = row.value || '';
     input.addEventListener('input', () => { row.value = input.value; markManualOff(st); updatePreview(); });
+    // Keep the visual builder in sync once the user leaves a hand-edited regex.
+    input.addEventListener('blur', () => {
+      if (row.mode !== 'regex' || !row.builderOpen || !row._rbApi) return;
+      const parsed = parseRegexToSteps(row.value || '');
+      if (parsed) { row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }]; row.stepsError = ''; }
+      else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
+      row._rbApi.rerender();
+    });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
     rowEl.appendChild(input);
 
@@ -432,8 +441,27 @@ export function mountAssistant(options) {
       if ((row.mode || 'normal') === v) o.selected = true;
       mode.appendChild(o);
     });
-    mode.addEventListener('change', () => { row.mode = mode.value; markManualOff(st); updatePreview(); });
+    mode.addEventListener('change', () => {
+      row.mode = mode.value;
+      if (row.mode === 'regex') { row.builderOpen = true; ensureBuilderSteps(row); }
+      else { row.builderOpen = false; }
+      markManualOff(st);
+      renderBody();
+      updatePreview();
+    });
     rowEl.appendChild(mode);
+
+    if ((row.mode || 'normal') === 'regex') {
+      rowEl.appendChild(h('button', {
+        class: 'ghsa-rb-toggle' + (row.builderOpen ? ' on' : ''), type: 'button',
+        title: '可视化正则编辑器（用鼠标拼出正则）',
+        onclick: () => {
+          row.builderOpen = !row.builderOpen;
+          if (row.builderOpen) ensureBuilderSteps(row);
+          renderBody(); updatePreview();
+        },
+      }, [svg('sliders'), '可视化']));
+    }
 
     if (st.keywords.rows.length > 1) {
       rowEl.appendChild(h('button', { class: 'ghsa-kw-remove', title: '移除', onclick: () => {
@@ -442,7 +470,185 @@ export function mountAssistant(options) {
     } else {
       rowEl.appendChild(h('span', { style: 'width:28px;flex:0 0 auto' }));
     }
-    return rowEl;
+
+    const block = h('div', { class: 'ghsa-kw-block' }, [rowEl]);
+    if ((row.mode || 'normal') === 'regex' && row.builderOpen) {
+      block.appendChild(buildRegexBuilder(st, row));
+    }
+    return block;
+  }
+
+  function ensureBuilderSteps(row) {
+    if (Array.isArray(row.steps)) return;
+    const parsed = parseRegexToSteps(row.value || '');
+    if (parsed) {
+      row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }];
+      row.stepsError = '';
+    } else {
+      row.steps = [];
+      row.stepsError = '当前正则包含可视化编辑器暂不支持的语法（如环视、反向引用）。你可以直接在上方输入框手动修改。';
+    }
+  }
+
+  // ---------- visual regex builder ----------
+  function buildRegexBuilder(st, row) {
+    const panel = h('div', { class: 'ghsa-rb' });
+
+    const preset = h('select', { class: 'ghsa-select ghsa-rb-preset' });
+    preset.appendChild(h('option', { value: '', text: '常用正则…' }));
+    REGEX_PRESETS.forEach((p) => preset.appendChild(h('option', { value: p.value, text: p.label })));
+    preset.addEventListener('change', () => {
+      if (!preset.value) return;
+      row.value = preset.value;
+      row.steps = parseRegexToSteps(preset.value) || [];
+      row.stepsError = '';
+      syncInput(); rerender(); commit();
+      preset.value = '';
+    });
+
+    const syncBtn = h('button', {
+      class: 'ghsa-rb-mini', type: 'button', title: '把上方输入框里的正则同步成可视化片段',
+      onclick: () => {
+        const parsed = parseRegexToSteps(row.value || '');
+        if (parsed) {
+          row.steps = parsed.length ? parsed : [{ type: 'text', value: '', quant: '1' }];
+          row.stepsError = '';
+        } else {
+          row.steps = [];
+          row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。';
+        }
+        rerender(); commit();
+      },
+    }, ['同步手写']);
+
+    panel.appendChild(h('div', { class: 'ghsa-rb-head' }, [
+      h('span', { class: 'ghsa-rb-title', text: '可视化正则' }),
+      h('span', { class: 'ghsa-rb-hint', text: '按顺序拼接片段，自动生成上方正则；不熟悉正则也能用' }),
+      preset,
+      syncBtn,
+    ]));
+
+    const stepsEl = h('div', { class: 'ghsa-rb-steps' });
+    panel.appendChild(stepsEl);
+
+    panel.appendChild(h('button', {
+      class: 'ghsa-rb-add', type: 'button',
+      onclick: () => { row.steps.push({ type: 'any', quant: '1' }); rerender(); commit(); },
+    }, [svg('plus'), '添加片段']));
+
+    const descEl = h('div', { class: 'ghsa-rb-desc' });
+    const errEl = h('div', { class: 'ghsa-rb-err' });
+    panel.appendChild(descEl);
+    panel.appendChild(errEl);
+
+    const ta = h('textarea', { class: 'ghsa-rb-test', rows: '2', placeholder: '粘贴一段示例文本，实时查看匹配结果…' });
+    ta.value = row.testText || '';
+    const out = h('div', { class: 'ghsa-rb-out' });
+    panel.appendChild(h('div', { class: 'ghsa-rb-testwrap' }, [
+      h('div', { class: 'ghsa-rb-testlabel', text: '测试文本' }), ta, out,
+    ]));
+    ta.addEventListener('input', () => { row.testText = ta.value; updateTest(); });
+
+    function syncInput() {
+      const block = panel.closest('.ghsa-kw-block');
+      const inp = block && block.querySelector('.ghsa-kw-input');
+      if (inp) inp.value = row.value || '';
+    }
+    function commit() {
+      row.value = buildRegexFromSteps(row.steps || []);
+      syncInput();
+      markManualOff(st);
+      updatePreview();
+      updateTest();
+    }
+    function updateTest() {
+      const pattern = buildRegexFromSteps(row.steps || []);
+      if (!pattern) { out.innerHTML = '<span class="ph">添加片段后，在这里测试匹配…</span>'; return; }
+      if (!ta.value) { out.innerHTML = '<span class="ph">粘贴示例文本，查看高亮匹配…</span>'; return; }
+      const res = testRegex(pattern, ta.value);
+      if (!res.ok) { out.innerHTML = '<span class="ghsa-rb-err">正则无效：' + safeText(res.error) + '</span>'; return; }
+      out.innerHTML = '<div class="ghsa-rb-count">' + res.count + ' 处匹配</div><pre>' + res.html + '</pre>';
+    }
+    function rerender() {
+      stepsEl.innerHTML = '';
+      (row.steps || []).forEach((step, idx) => stepsEl.appendChild(renderRegexStep(row, step, idx, { rerender, commit })));
+      descEl.textContent = '说明：' + describeSteps(row.steps || []);
+      errEl.textContent = row.stepsError || '';
+      updateTest();
+    }
+
+    row._rbApi = { rerender, commit };
+    rerender();
+    return panel;
+  }
+
+  function renderRegexStep(row, step, idx, api) {
+    const type = step.type || 'text';
+    const line = h('div', { class: 'ghsa-rb-step' });
+    line.appendChild(h('span', { class: 'ghsa-rb-idx', text: String(idx + 1) }));
+
+    const typeSel = h('select', { class: 'ghsa-select ghsa-rb-type' });
+    REGEX_TYPES.forEach((t) => {
+      const o = h('option', { value: t.value, text: t.label });
+      if (type === t.value) o.selected = true;
+      typeSel.appendChild(o);
+    });
+    typeSel.addEventListener('change', () => {
+      step.type = typeSel.value;
+      if (['text', 'class', 'group'].includes(step.type) && step.value == null) step.value = '';
+      if (['start', 'end', 'boundary'].includes(step.type)) step.quant = '1';
+      api.rerender(); api.commit();
+    });
+    line.appendChild(typeSel);
+
+    if (['text', 'class', 'group'].includes(type)) {
+      const val = h('input', {
+        class: 'ghsa-input ghsa-rb-val', type: 'text',
+        placeholder: type === 'class' ? '如 a-z0-9_' : type === 'group' ? '用 | 分隔，如 cat|dog' : '要匹配的文字（自动转义）',
+      });
+      val.value = step.value == null ? '' : step.value;
+      val.addEventListener('input', () => { step.value = val.value; api.commit(); });
+      line.appendChild(val);
+    }
+
+    const isAnchor = ['start', 'end', 'boundary'].includes(type);
+    const quant = h('select', { class: 'ghsa-select ghsa-rb-quant' });
+    REGEX_QUANTS.forEach((q) => {
+      const o = h('option', { value: q.value, text: q.label });
+      if ((step.quant || '1') === q.value) o.selected = true;
+      quant.appendChild(o);
+    });
+    if (isAnchor) quant.disabled = true;
+    quant.addEventListener('change', () => {
+      step.quant = quant.value;
+      if (step.quant === 'n' && (step.n == null || step.n === '')) step.n = 1;
+      if (step.quant === 'range') {
+        if (step.n == null || step.n === '') step.n = 1;
+        if (step.m == null || step.m === '') step.m = 3;
+      }
+      api.rerender(); api.commit();
+    });
+    line.appendChild(quant);
+
+    if (step.quant === 'n') {
+      const n = h('input', { class: 'ghsa-num', type: 'number', min: '1', value: step.n || 1 });
+      n.addEventListener('input', () => { step.n = n.value; api.commit(); });
+      line.appendChild(n);
+    } else if (step.quant === 'range') {
+      const n = h('input', { class: 'ghsa-num', type: 'number', min: '0', placeholder: 'N', value: step.n == null ? '' : step.n });
+      const m = h('input', { class: 'ghsa-num', type: 'number', min: '0', placeholder: 'M', value: step.m == null ? '' : step.m });
+      n.addEventListener('input', () => { step.n = n.value; api.commit(); });
+      m.addEventListener('input', () => { step.m = m.value; api.commit(); });
+      line.appendChild(n);
+      line.appendChild(h('span', { class: 'ghsa-rb-dash', text: '至' }));
+      line.appendChild(m);
+    }
+
+    line.appendChild(h('button', {
+      class: 'ghsa-rb-del', type: 'button', title: '删除此片段',
+      onclick: () => { row.steps.splice(idx, 1); api.rerender(); api.commit(); },
+    }, [svg('x')]));
+    return line;
   }
 
   function renderGroup(group, st) {

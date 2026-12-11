@@ -336,6 +336,82 @@ select.ghsa-connector { appearance: none; }
 .ghsa-empty { padding: 28px 12px; text-align: center; color: var(--fg-muted); font-size: 13px; }
 .ghsa-empty b { color: var(--fg); }
 
+/* ---------- visual regex builder ---------- */
+.ghsa-kw-block { display: flex; flex-direction: column; gap: 8px; }
+.ghsa-kw-row { flex-wrap: wrap; }
+.ghsa-kw-input { min-width: 160px; }
+.ghsa-rb-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--sans); font-size: 11.5px; padding: 5px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.ghsa-rb-toggle.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.ghsa-rb-toggle svg { width: 13px; height: 13px; }
+.ghsa-rb {
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-subtle); padding: 10px 12px;
+}
+.ghsa-rb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ghsa-rb-title { font-size: 12px; font-weight: 650; color: var(--accent); flex: 0 0 auto; }
+.ghsa-rb-hint { font-size: 11px; color: var(--fg-faint); flex: 1 1 auto; min-width: 120px; }
+.ghsa-rb-preset { max-width: 150px; font-size: 12px; padding: 5px 8px; }
+.ghsa-rb-mini {
+  font-family: var(--sans); font-size: 11px; padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-mini:hover { color: var(--fg); border-color: var(--border-strong); }
+.ghsa-rb-steps { display: flex; flex-direction: column; gap: 6px; }
+.ghsa-rb-step {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xs); padding: 6px 8px;
+}
+.ghsa-rb-idx {
+  flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font: 600 10px var(--mono);
+  display: grid; place-items: center;
+}
+.ghsa-rb-type { min-width: 140px; }
+.ghsa-rb-val { flex: 1 1 140px; min-width: 100px; }
+.ghsa-rb-quant { width: 110px; flex: 0 0 auto; }
+.ghsa-rb-step .ghsa-num { width: 64px; }
+.ghsa-rb-dash { font-size: 11px; color: var(--fg-faint); }
+.ghsa-rb-del {
+  flex: 0 0 auto; width: 24px; height: 24px; border: 1px solid transparent;
+  background: transparent; color: var(--fg-faint); border-radius: 6px; cursor: pointer;
+  display: grid; place-items: center;
+}
+.ghsa-rb-del:hover { color: var(--danger); border-color: var(--danger); }
+.ghsa-rb-del svg { width: 13px; height: 13px; }
+.ghsa-rb-add {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11.5px; padding: 4px 9px; border-radius: 6px;
+  border: 1px dashed var(--border-strong); background: transparent; color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-rb-add:hover { color: var(--accent); border-color: var(--accent); }
+.ghsa-rb-add svg { width: 13px; height: 13px; }
+.ghsa-rb-desc { font-size: 11.5px; color: var(--fg-muted); line-height: 1.5; }
+.ghsa-rb-err { font-size: 11.5px; color: var(--danger); }
+.ghsa-rb-err:empty { display: none; }
+.ghsa-rb-testwrap { display: flex; flex-direction: column; gap: 6px; }
+.ghsa-rb-testlabel { font-size: 11px; font-weight: 600; color: var(--fg-faint); }
+.ghsa-rb-test {
+  width: 100%; box-sizing: border-box; font: 12px var(--mono); color: var(--fg);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xs);
+  padding: 7px 9px; resize: vertical; min-height: 44px; outline: none;
+}
+.ghsa-rb-test:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-rb-out { font: 12px var(--mono); }
+.ghsa-rb-out .ph { color: var(--fg-faint); font-style: italic; font-family: var(--sans); }
+.ghsa-rb-out pre {
+  margin: 4px 0 0; padding: 8px 10px; background: var(--bg-inset);
+  border: 1px solid var(--border); border-radius: var(--radius-xs);
+  white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow: auto;
+}
+.ghsa-rb-out mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px; padding: 0 1px; }
+.ghsa-rb-count { font: 600 11px var(--sans); color: var(--accent); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 640px) {
   .ghsa-overlay { padding: 2vh 6px 6px; }

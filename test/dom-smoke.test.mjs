@@ -317,3 +317,76 @@ test('软件包 (Packages) tab renders its official qualifiers', () => {
   assert.match(labels, /org:/);
   assert.match(labels, /可见性/);
 });
+
+test('switching a keyword to 正则 opens the visual regex builder', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const mode = shadow.querySelector('.ghsa-kw-row select.ghsa-select');
+  mode.value = 'regex';
+  mode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.ok(shadow.querySelector('.ghsa-rb'), 'builder panel opens');
+  assert.ok(shadow.querySelector('.ghsa-rb-step'), 'has at least one step');
+  assert.ok(shadow.querySelector('.ghsa-rb-toggle.on'), 'toggle shows active');
+});
+
+test('building with the mouse writes the regex into the keyword input', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const mode = shadow.querySelector('.ghsa-kw-row select.ghsa-select');
+  mode.value = 'regex';
+  mode.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  const typeSel = shadow.querySelector('.ghsa-rb-step .ghsa-rb-type');
+  typeSel.value = 'digit';
+  typeSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  const quant = shadow.querySelector('.ghsa-rb-step .ghsa-rb-quant');
+  quant.value = 'range';
+  quant.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, '\\d{1,3}');
+  assert.match(shadow.querySelector('.ghsa-rb-desc').textContent, /数字（1到3次）/);
+});
+
+test('regex presets populate the input and the builder steps', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const mode = shadow.querySelector('.ghsa-kw-row select.ghsa-select');
+  mode.value = 'regex';
+  mode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const preset = shadow.querySelector('.ghsa-rb-preset');
+  preset.value = '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}';
+  preset.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}');
+  assert.ok(shadow.querySelectorAll('.ghsa-rb-step').length >= 3, 'preset parsed into multiple steps');
+});
+
+test('live tester highlights matches and escapes HTML', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const mode = shadow.querySelector('.ghsa-kw-row select.ghsa-select');
+  mode.value = 'regex';
+  mode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const typeSel = shadow.querySelector('.ghsa-rb-step .ghsa-rb-type');
+  typeSel.value = 'digit';
+  typeSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const quant = shadow.querySelector('.ghsa-rb-step .ghsa-rb-quant');
+  quant.value = '+';
+  quant.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const ta = shadow.querySelector('.ghsa-rb-test');
+  ta.value = 'a 12 <b> 345';
+  ta.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const out = shadow.querySelector('.ghsa-rb-out');
+  assert.match(out.textContent, /2 处匹配/);
+  assert.equal(out.querySelectorAll('mark').length, 2);
+  assert.match(out.innerHTML, /&lt;b&gt;/, 'sample HTML is escaped');
+  assert.doesNotMatch(out.innerHTML, /<b>/);
+});
