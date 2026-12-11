@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/query-builder.test.mjs test/parse.test.mjs test/adversarial.test.mjs test/coverage.test.mjs test/regex-builder.test.mjs test/history.test.mjs test/date-quick.test.mjs test/presets.test.mjs test/changelog.test.mjs test/dom-smoke.test.mjs",
+    "test": "node --test test/query-builder.test.mjs test/parse.test.mjs test/adversarial.test.mjs test/coverage.test.mjs test/regex-builder.test.mjs test/history.test.mjs test/date-quick.test.mjs test/presets.test.mjs test/changelog.test.mjs test/changelog-sync.test.mjs test/dom-smoke.test.mjs",
     "test:core": "node --test test/query-builder.test.mjs",
     "test:dom": "node --test test/dom-smoke.test.mjs",
     "test:parse": "node --test test/parse.test.mjs",
