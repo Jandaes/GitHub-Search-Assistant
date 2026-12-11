@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.10.0
+// @version      1.11.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.11.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -559,6 +559,17 @@ select.ghsa-connector { appearance: none; }
   border: 1px solid var(--border); background: var(--bg-subtle); color: var(--fg-muted); cursor: pointer;
 }
 .ghsa-num-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* field filter */
+.ghsa-field-filter { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.ghsa-field-filter > svg { width: 14px; height: 14px; color: var(--fg-faint); flex: 0 0 auto; }
+.ghsa-field-search {
+  flex: 1 1 auto; font-family: var(--sans); font-size: 12px; padding: 5px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;
+}
+.ghsa-field-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-field-clear { border: 0; background: transparent; color: var(--fg-faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
+.ghsa-field-clear:hover { color: var(--danger); }
 
 /* conflict warnings + error notes */
 .ghsa-conflict {
@@ -2570,6 +2581,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.11.0',
+    date: '2026-12-12',
+    highlights: [
+      '新增「规则字段筛选」：面板顶部搜索框输入关键词（如 stars、日期、license）即可过滤规则字段，无匹配时给出提示，点 × 清除。',
+      '性能优化：缓存补全用的限定符列表，减少每次输入的全量遍历，打字更顺滑。',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-12',
     highlights: [
@@ -2811,6 +2830,9 @@ function mountAssistant(options) {
   let acItems = [];
   let acActive = 0;
   let acToken = null;
+  let filterEl = null;
+  let fieldFilter = '';
+  let _qualifierNames = null;
   let themeMode = 'auto';
   let themeToggleLink = null;
   let scopeEl = null;
@@ -3201,7 +3223,20 @@ function mountAssistant(options) {
     scopeEl = h('div', { class: 'ghsa-scope', style: 'display:none', role: 'status' });
     historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
     conflictEl = h('div', { class: 'ghsa-conflict', style: 'display:none', role: 'status' });
-    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, bodyEl, footer]);
+    const fieldSearchInput = h('input', { class: 'ghsa-field-search', type: 'text', placeholder: '筛选规则（如 stars、日期、license）…', 'aria-label': '筛选规则字段' });
+    filterEl = h('div', { class: 'ghsa-field-filter', style: 'display:none' }, [
+      svg('search'),
+      fieldSearchInput,
+      h('button', {
+        class: 'ghsa-field-clear', type: 'button', title: '清除筛选', text: '×',
+        onclick: () => { fieldSearchInput.value = ''; fieldFilter = ''; renderBody(); fieldSearchInput.focus(); },
+      }),
+    ]);
+    fieldSearchInput.addEventListener('input', () => {
+      fieldFilter = fieldSearchInput.value.trim().toLowerCase();
+      renderBody();
+    });
+    modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, filterEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
     // GitHub's global single-key shortcuts. Because our inputs live in a Shadow
@@ -3350,9 +3385,16 @@ function mountAssistant(options) {
     rawHighlightEl.innerHTML = (typeof highlightQuery === 'function') ? highlightQuery(rawEl.value) : '';
   }
 
+  function qualifierNames() {
+    if (!_qualifierNames && typeof collectQualifiers === 'function') {
+      _qualifierNames = collectQualifiers(SEARCH_TYPES);
+    }
+    return _qualifierNames || [];
+  }
+
   function acContext() {
     return {
-      qualifiers: (typeof collectQualifiers === 'function') ? collectQualifiers(SEARCH_TYPES) : [],
+      qualifiers: qualifierNames(),
       languages: (typeof LANGUAGES !== 'undefined') ? LANGUAGES : [],
       licenses: (typeof LICENSE_KEYWORDS !== 'undefined') ? LICENSE_KEYWORDS : [],
     };
@@ -3455,23 +3497,49 @@ function mountAssistant(options) {
   function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
 
   // ---------- body ----------
+  function itemMatches(it, q) {
+    if (!q) return true;
+    const hay = ((it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '')).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
   function renderBody() {
     if (!bodyEl) return;
     bodyEl.innerHTML = '';
     const t = typeDef();
     if (!t) return;
-    bodyEl.appendChild(renderKeywords(state(), t));
-    if (t.sort && t.sort.options && t.sort.options.length) {
-      bodyEl.appendChild(renderSort(state(), t));
+    const hasGroups = !!(t.groups && t.groups.length);
+    if (filterEl) filterEl.style.display = hasGroups ? 'flex' : 'none';
+
+    if (!fieldFilter) {
+      bodyEl.appendChild(renderKeywords(state(), t));
+      if (t.sort && t.sort.options && t.sort.options.length) {
+        bodyEl.appendChild(renderSort(state(), t));
+      }
     }
-    if (!t.groups || !t.groups.length) {
+
+    if (!hasGroups) {
       bodyEl.appendChild(h('div', { class: 'ghsa-empty' }, [
         h('div', {}, [h('b', { text: t.label })]),
         h('div', { style: 'margin-top:6px', text: '此搜索类型主要使用关键词 + 限定符，直接输入关键词即可搜索。' }),
       ]));
       return;
     }
-    t.groups.forEach((g) => bodyEl.appendChild(renderGroup(g, state())));
+
+    const groups = fieldFilter
+      ? t.groups
+        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter)) }))
+        .filter((g) => g.items.length)
+      : t.groups;
+
+    if (!groups.length) {
+      bodyEl.appendChild(h('div', { class: 'ghsa-empty' }, [
+        h('div', {}, [h('b', { text: '没有匹配的规则' })]),
+        h('div', { style: 'margin-top:6px', text: '换个关键词试试，或点右侧 × 清除筛选。' }),
+      ]));
+      return;
+    }
+    groups.forEach((g) => bodyEl.appendChild(renderGroup(g, state())));
   }
 
   function renderSort(st, t) {

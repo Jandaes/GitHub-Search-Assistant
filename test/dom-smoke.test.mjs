@@ -829,3 +829,27 @@ test('theme can be forced and cycles auto/light/dark', () => {
   assert.ok(rootEl.classList.contains('ghsa-dark'));
   assert.equal(window.localStorage.getItem('ghsa:theme'), 'dark');
 });
+
+test('field filter narrows visible rules and can be cleared', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const before = shadow.querySelectorAll('.ghsa-field').length;
+  const input = shadow.querySelector('.ghsa-field-search');
+  assert.ok(input, 'field filter input exists');
+
+  input.value = 'stars';
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const after = shadow.querySelectorAll('.ghsa-field').length;
+  assert.ok(after > 0 && after < before, `filtered ${after} of ${before}`);
+  assert.match(shadow.querySelector('.ghsa-body').textContent, /star/i);
+  assert.doesNotMatch(shadow.querySelector('.ghsa-body').textContent, /语言/);
+
+  input.value = 'zzzzzz';
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.match(shadow.querySelector('.ghsa-body').textContent, /没有匹配的规则/);
+
+  shadow.querySelector('.ghsa-field-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelectorAll('.ghsa-field').length, before, 'cleared restores all rules');
+});

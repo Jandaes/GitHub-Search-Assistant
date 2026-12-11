@@ -529,6 +529,17 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-num-chip:hover { border-color: var(--accent); color: var(--accent); }
 
+/* field filter */
+.ghsa-field-filter { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.ghsa-field-filter > svg { width: 14px; height: 14px; color: var(--fg-faint); flex: 0 0 auto; }
+.ghsa-field-search {
+  flex: 1 1 auto; font-family: var(--sans); font-size: 12px; padding: 5px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;
+}
+.ghsa-field-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-field-clear { border: 0; background: transparent; color: var(--fg-faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
+.ghsa-field-clear:hover { color: var(--danger); }
+
 /* conflict warnings + error notes */
 .ghsa-conflict {
   display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);
