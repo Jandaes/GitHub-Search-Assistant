@@ -659,6 +659,22 @@ export function mountAssistant(options) {
   }
 
   // ---------- preview ----------
+  function updateTabBadges() {
+    if (!overlayEl) return;
+    overlayEl.querySelectorAll('.ghsa-tab').forEach((btn) => {
+      const id = btn.getAttribute('data-type');
+      const st = states.get(id);
+      const n = st ? countActive(st, SEARCH_TYPE_MAP[id]) : 0;
+      let badge = btn.querySelector('.ghsa-tab-badge');
+      if (n > 0) {
+        if (!badge) { badge = h('span', { class: 'ghsa-tab-badge' }); btn.appendChild(badge); }
+        badge.textContent = String(n);
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+  }
+
   function updatePreview() {
     if (!previewCodeEl) return;
     const st = state();
@@ -687,12 +703,14 @@ export function mountAssistant(options) {
       countEl.textContent = n ? `${n} 项条件` : '未设条件';
       countEl.classList.toggle('empty', n === 0);
     }
+    updateTabBadges();
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
       const queryText = getQuery();
       const warnings = []
         .concat((typeof findQueryWarnings === 'function') ? findQueryWarnings(queryText) : [])
-        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : []);
+        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : [])
+        .concat((typeof findFieldWarnings === 'function') ? findFieldWarnings(typeDef(), st) : []);
       const all = conflicts.map((t) => ({ error: true, text: t }))
         .concat(warnings.map((t) => ({ error: false, text: t })));
       conflictEl.style.display = all.length ? 'block' : 'none';
@@ -706,8 +724,8 @@ export function mountAssistant(options) {
     }
   }
 
-  function countActive(st) {
-    const td = typeDef();
+  function countActive(st, td) {
+    td = td || typeDef();
     let n = 0;
     ((st.keywords && st.keywords.rows) || []).forEach((r) => {
       if (String(r.value || '').trim()) n += 1;

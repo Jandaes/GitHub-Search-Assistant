@@ -109,6 +109,12 @@ export const CSS = `
   transition: background .12s, color .12s, border-color .12s;
 }
 .ghsa-tab:hover { background: var(--bg); color: var(--fg); }
+.ghsa-tab-badge {
+  flex: 0 0 auto; min-width: 15px; height: 15px; padding: 0 4px; margin-left: 2px;
+  border-radius: 8px; background: var(--accent); color: var(--accent-fg);
+  font: 600 9.5px var(--sans); display: inline-grid; place-items: center;
+}
+
 .ghsa-tab.active {
   background: var(--bg); color: var(--accent);
   border-color: var(--border); box-shadow: 0 1px 0 rgba(0,0,0,.02);

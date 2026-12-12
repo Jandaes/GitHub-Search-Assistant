@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.24.0
+// @version      1.25.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.24.0";
+const APP_VERSION = "1.25.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -142,6 +142,12 @@ const CSS = `
   transition: background .12s, color .12s, border-color .12s;
 }
 .ghsa-tab:hover { background: var(--bg); color: var(--fg); }
+.ghsa-tab-badge {
+  flex: 0 0 auto; min-width: 15px; height: 15px; padding: 0 4px; margin-left: 2px;
+  border-radius: 8px; background: var(--accent); color: var(--accent-fg);
+  font: 600 9.5px var(--sans); display: inline-grid; place-items: center;
+}
+
 .ghsa-tab.active {
   background: var(--bg); color: var(--accent);
   border-color: var(--border); box-shadow: 0 1px 0 rgba(0,0,0,.02);
@@ -2580,6 +2586,31 @@ function findSyntaxWarnings(query) {
   return out;
 }
 
+/** Validate numeric/date field values (invalid numbers, reversed ranges). */
+function findFieldWarnings(typeDef, state) {
+  const out = [];
+  if (!typeDef || !state || !state.quals) return out;
+  (typeDef.groups || []).forEach((g) => {
+    (g.items || []).forEach((it) => {
+      const v = state.quals[it.key];
+      if (!v || typeof v !== 'object') return;
+      const isNum = it.kind === 'number';
+      const isDate = it.kind === 'date';
+      if (!isNum && !isDate) return;
+      const name = it.label || it.qualifier || it.key;
+      if (isNum) {
+        if (v.v1 !== '' && v.v1 != null && isNaN(Number(v.v1))) out.push(name + ' 的数值不是有效数字。');
+        if (v.op === 'range' && v.v2 !== '' && v.v2 != null && isNaN(Number(v.v2))) out.push(name + ' 的数值不是有效数字。');
+        if (v.op === 'range' && v.v1 !== '' && v.v1 != null && v.v2 !== '' && v.v2 != null
+          && Number(v.v1) > Number(v.v2)) out.push(name + ' 的区间起点大于终点。');
+      } else if (v.op === 'range' && v.v1 && v.v2 && String(v.v1) > String(v.v2)) {
+        out.push(name + ' 的日期区间起点晚于终点。');
+      }
+    });
+  });
+  return out;
+}
+
 // ================= src/highlight.js =================
 // ===== highlight.js =====
 // Tokenize a GitHub search query into safe HTML for syntax highlighting.
@@ -2700,6 +2731,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.25.0',
+    date: '2026-12-13',
+    highlights: [
+      '新增数值/日期校验：数值非数字、区间起点大于终点、日期区间倒置时给出提示，避免搜出空结果。',
+      '搜索类型标签显示已选条件数徽标，切换类型时一眼看出哪些类型已设置过滤。',
+    ],
+  },
   {
     version: '1.24.0',
     date: '2026-12-13',
@@ -3608,6 +3647,22 @@ function mountAssistant(options) {
   }
 
   // ---------- preview ----------
+  function updateTabBadges() {
+    if (!overlayEl) return;
+    overlayEl.querySelectorAll('.ghsa-tab').forEach((btn) => {
+      const id = btn.getAttribute('data-type');
+      const st = states.get(id);
+      const n = st ? countActive(st, SEARCH_TYPE_MAP[id]) : 0;
+      let badge = btn.querySelector('.ghsa-tab-badge');
+      if (n > 0) {
+        if (!badge) { badge = h('span', { class: 'ghsa-tab-badge' }); btn.appendChild(badge); }
+        badge.textContent = String(n);
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+  }
+
   function updatePreview() {
     if (!previewCodeEl) return;
     const st = state();
@@ -3636,12 +3691,14 @@ function mountAssistant(options) {
       countEl.textContent = n ? `${n} 项条件` : '未设条件';
       countEl.classList.toggle('empty', n === 0);
     }
+    updateTabBadges();
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
       const queryText = getQuery();
       const warnings = []
         .concat((typeof findQueryWarnings === 'function') ? findQueryWarnings(queryText) : [])
-        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : []);
+        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : [])
+        .concat((typeof findFieldWarnings === 'function') ? findFieldWarnings(typeDef(), st) : []);
       const all = conflicts.map((t) => ({ error: true, text: t }))
         .concat(warnings.map((t) => ({ error: false, text: t })));
       conflictEl.style.display = all.length ? 'block' : 'none';
@@ -3655,8 +3712,8 @@ function mountAssistant(options) {
     }
   }
 
-  function countActive(st) {
-    const td = typeDef();
+  function countActive(st, td) {
+    td = td || typeDef();
     let n = 0;
     ((st.keywords && st.keywords.rows) || []).forEach((r) => {
       if (String(r.value || '').trim()) n += 1;

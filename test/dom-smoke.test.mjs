@@ -1208,3 +1208,24 @@ test('expand-all and collapse-all toggle every rule group', () => {
   btn('收起全部').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelectorAll('.ghsa-group.open').length, 0, 'all groups collapsed');
 });
+
+test('tabs show a badge with the active condition count', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const groupByTitle = (t) => [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf(t) !== -1);
+  groupByTitle('数据指标').querySelector('.ghsa-group-head')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  const issuesTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'issues');
+  issuesTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const repoTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'repositories');
+  const badge = repoTab.querySelector('.ghsa-tab-badge');
+  assert.ok(badge, 'repositories tab shows a badge');
+  assert.equal(badge.textContent, '1');
+  assert.equal(issuesTab.querySelector('.ghsa-tab-badge'), null, 'issues tab has no badge');
+});

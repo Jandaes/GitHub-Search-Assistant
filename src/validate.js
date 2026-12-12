@@ -50,3 +50,28 @@ export function findSyntaxWarnings(query) {
   if (quotes % 2 !== 0) out.push('引号未闭合，GitHub 可能忽略该片段或报错。');
   return out;
 }
+
+/** Validate numeric/date field values (invalid numbers, reversed ranges). */
+export function findFieldWarnings(typeDef, state) {
+  const out = [];
+  if (!typeDef || !state || !state.quals) return out;
+  (typeDef.groups || []).forEach((g) => {
+    (g.items || []).forEach((it) => {
+      const v = state.quals[it.key];
+      if (!v || typeof v !== 'object') return;
+      const isNum = it.kind === 'number';
+      const isDate = it.kind === 'date';
+      if (!isNum && !isDate) return;
+      const name = it.label || it.qualifier || it.key;
+      if (isNum) {
+        if (v.v1 !== '' && v.v1 != null && isNaN(Number(v.v1))) out.push(name + ' 的数值不是有效数字。');
+        if (v.op === 'range' && v.v2 !== '' && v.v2 != null && isNaN(Number(v.v2))) out.push(name + ' 的数值不是有效数字。');
+        if (v.op === 'range' && v.v1 !== '' && v.v1 != null && v.v2 !== '' && v.v2 != null
+          && Number(v.v1) > Number(v.v2)) out.push(name + ' 的区间起点大于终点。');
+      } else if (v.op === 'range' && v.v1 && v.v2 && String(v.v1) > String(v.v2)) {
+        out.push(name + ' 的日期区间起点晚于终点。');
+      }
+    });
+  });
+  return out;
+}

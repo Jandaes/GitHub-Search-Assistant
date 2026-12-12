@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findConflicts, findQueryWarnings, findSyntaxWarnings } from '../src/validate.js';
+import { findConflicts, findQueryWarnings, findSyntaxWarnings, findFieldWarnings } from '../src/validate.js';
 import { SEARCH_TYPE_MAP } from '../src/qualifiers.js';
 import { createState } from '../src/query-builder.js';
 
@@ -52,4 +52,16 @@ test('findSyntaxWarnings flags an unclosed quote', () => {
   assert.match(findSyntaxWarnings('"machine learning')[0], /引号未闭合/);
   assert.deepEqual(findSyntaxWarnings('"machine learning"'), []);
   assert.deepEqual(findSyntaxWarnings(''), []);
+});
+
+
+test('findFieldWarnings flags invalid numbers and reversed ranges', () => {
+  const st = createState();
+  st.quals.stars = { op: 'range', v1: '100', v2: '1' };
+  assert.ok(findFieldWarnings(SEARCH_TYPE_MAP.repositories, st).some((t) => /区间起点大于终点/.test(t)));
+  st.quals.stars = { op: '>', v1: 'abc' };
+  assert.ok(findFieldWarnings(SEARCH_TYPE_MAP.repositories, st).some((t) => /不是有效数字/.test(t)));
+  const st2 = createState();
+  st2.quals.created = { op: 'range', v1: '2026-05-01', v2: '2026-01-01' };
+  assert.ok(findFieldWarnings(SEARCH_TYPE_MAP.issues, st2).some((t) => /日期区间起点晚于终点/.test(t)));
 });
