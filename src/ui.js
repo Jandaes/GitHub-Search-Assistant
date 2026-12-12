@@ -534,7 +534,16 @@ export function mountAssistant(options) {
       }, ['存为预设']),
       h('button', { class: 'ghsa-btn ghsa-btn-ghost', onclick: () => resetCurrent() }, ['重置']),
       h('button', { class: 'ghsa-btn', onclick: () => close() }, ['取消']),
-      h('button', { class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 在新标签打开）', onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)) }, [svg('search'), '搜索']),
+      (() => {
+        const searchBtn = h('button', {
+          class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 或中键在新标签打开）',
+          onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)),
+        }, [svg('search'), '搜索']);
+        searchBtn.addEventListener('auxclick', (e) => {
+          if (e.button === 1) { e.preventDefault(); doSearch(true); }
+        });
+        return searchBtn;
+      })(),
     ]);
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);

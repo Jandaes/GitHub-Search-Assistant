@@ -1055,3 +1055,32 @@ test('query character count shows and warns above 256 chars', () => {
   assert.equal(lenEl.textContent, '300 字符');
   assert.equal(lenEl.classList.contains('warn'), true);
 });
+
+test('finds the search trigger by data-testid selectors', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  const header = window.document.querySelector('header');
+  header.setAttribute('data-testid', 'global-nav');
+  const btn = window.document.createElement('button');
+  btn.setAttribute('data-testid', 'search-button');
+  header.appendChild(btn);
+  window.eval(code);
+  btn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(window.__GHSA__.isOpen(), true, 'panel opened from data-testid trigger');
+});
+
+test('middle-clicking the search button opens results in a new tab', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  let opened = null;
+  window.open = (u) => { opened = u; return null; };
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const searchBtn = [...shadow.querySelectorAll('.ghsa-btn')].find((b) => b.textContent === '搜索');
+  searchBtn.dispatchEvent(new window.MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
+  assert.ok(opened, 'window.open called on middle click');
+  assert.match(opened, /q=cats/);
+});

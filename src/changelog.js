@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.20.0',
+    date: '2026-12-12',
+    highlights: [
+      '搜索框识别更耐改版：新增 data-testid 系列选择器（global-nav / search-button / search-input），降低 GitHub 改版导致失效的概率。',
+      '中键点击「搜索」按钮可直接在新标签打开结果（与 Ctrl/⌘+Enter 一致）。',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-12',
     highlights: [

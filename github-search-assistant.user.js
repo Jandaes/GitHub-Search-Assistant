@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.19.0
+// @version      1.20.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.19.0";
+const APP_VERSION = "1.20.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2670,6 +2670,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.20.0',
+    date: '2026-12-12',
+    highlights: [
+      '搜索框识别更耐改版：新增 data-testid 系列选择器（global-nav / search-button / search-input），降低 GitHub 改版导致失效的概率。',
+      '中键点击「搜索」按钮可直接在新标签打开结果（与 Ctrl/⌘+Enter 一致）。',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-12',
     highlights: [
@@ -3412,7 +3420,16 @@ function mountAssistant(options) {
       }, ['存为预设']),
       h('button', { class: 'ghsa-btn ghsa-btn-ghost', onclick: () => resetCurrent() }, ['重置']),
       h('button', { class: 'ghsa-btn', onclick: () => close() }, ['取消']),
-      h('button', { class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 在新标签打开）', onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)) }, [svg('search'), '搜索']),
+      (() => {
+        const searchBtn = h('button', {
+          class: 'ghsa-btn ghsa-btn-primary', title: '搜索（Ctrl/⌘+Enter 或中键在新标签打开）',
+          onclick: (e) => doSearch(e && (e.ctrlKey || e.metaKey)),
+        }, [svg('search'), '搜索']);
+        searchBtn.addEventListener('auxclick', (e) => {
+          if (e.button === 1) { e.preventDefault(); doSearch(true); }
+        });
+        return searchBtn;
+      })(),
     ]);
 
     const footer = h('div', { class: 'ghsa-footer' }, [preview, rawWrapEl, actions]);
@@ -4819,6 +4836,9 @@ function mountAssistant(options) {
     '[role="search"] button',
     'button[aria-label*="Search" i]',
     'button[aria-label*="搜索"]',
+    'button[data-testid="search-button"]',
+    'input[data-testid="search-input"]',
+    '[data-testid="global-nav"] button[aria-label*="Search" i]',
     'header input[name="q"]',
     '.AppHeader input[name="q"]',
   ];

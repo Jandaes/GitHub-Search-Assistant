@@ -16,6 +16,9 @@
     '[role="search"] button',
     'button[aria-label*="Search" i]',
     'button[aria-label*="搜索"]',
+    'button[data-testid="search-button"]',
+    'input[data-testid="search-input"]',
+    '[data-testid="global-nav"] button[aria-label*="Search" i]',
     'header input[name="q"]',
     '.AppHeader input[name="q"]',
   ];

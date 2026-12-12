@@ -4,6 +4,11 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.20.0 — 2026-12-12
+
+- **选择器兼容加固**：新增 `button[data-testid="search-button"]`、`input[data-testid="search-input"]`、`[data-testid="global-nav"] button[aria-label*="Search"]` 等选择器，GitHub 改版后更不容易失效。
+- **中键新标签搜索**：在「搜索」按钮上按鼠标中键，效果与 `Ctrl/⌘+Enter` 相同，直接在新标签打开结果。
+
 ## v1.19.0 — 2026-12-12
 
 - **快捷键帮助**：面板底部新增「快捷键」，集中展示 `/`、`Esc`、`Ctrl/⌘+Enter`、`←/→`、`Home/End`、`Tab` 以及悬浮图标拖动/右键手势。
