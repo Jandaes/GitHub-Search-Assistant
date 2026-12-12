@@ -956,3 +956,36 @@ test('remembers the sort choice per search type', () => {
   sel.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(window.localStorage.getItem('ghsa:sort:repositories'), 'forks', 'persisted new sort');
 });
+
+test('template library opens and applies a template', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const tplLink = [...shadow.querySelectorAll('.ghsa-version')].find((a) => a.textContent === '模板');
+  tplLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const dialogs = [...shadow.querySelectorAll('.ghsa-cl-modal')];
+  const dlg = dialogs[dialogs.length - 1];
+  assert.ok(dlg, 'template dialog opens');
+  assert.match(dlg.textContent, /热门 Python 仓库/);
+  const item = [...dlg.querySelectorAll('.ghsa-tpl-item')].find((b) => /热门 Python 仓库/.test(b.textContent));
+  item.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const preview = shadow.querySelector('.ghsa-preview-code').textContent;
+  assert.match(preview, /language:Python/);
+  assert.match(preview, /stars:>1000/);
+  assert.equal(window.__GHSA__.isOpen(), true, 'panel stays open after applying');
+});
+
+test('filtering rules auto-expands matching groups', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const input = shadow.querySelector('.ghsa-field-search');
+  input.value = 'stars';
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const group = [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => /数据指标|指标/.test(g.querySelector('.ghsa-group-title').textContent));
+  assert.ok(group, 'metric group present');
+  assert.ok(group.classList.contains('open'), 'matching group auto-expanded while filtering');
+});

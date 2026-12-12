@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.16.0',
+    date: '2026-12-12',
+    highlights: [
+      '新增「搜索模板库」：面板底部点「模板」，按 仓库 / Issues / Pull requests / 代码 / 讨论 / 用户 / 提交 分类，一键套用常见查询再微调。',
+      '修复：使用「规则字段筛选」时，自动展开匹配到字段的分组，避免匹配项藏在折叠的分组里。',
+    ],
+  },
+  {
     version: '1.15.0',
     date: '2026-12-12',
     highlights: [

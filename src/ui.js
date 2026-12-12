@@ -37,6 +37,25 @@ const QUICK_EXAMPLES = [
   { label: '好上手的 issue', type: 'issues', query: 'is:open label:"good first issue"' },
 ];
 
+const TEMPLATES = [
+  { group: '仓库', label: '热门 Python 仓库', type: 'repositories', query: 'language:Python stars:>1000' },
+  { group: '仓库', label: '高星新项目', type: 'repositories', query: 'created:>2026-01-01 stars:>500' },
+  { group: '仓库', label: '我的仓库', type: 'repositories', query: 'user:@me' },
+  { group: '仓库', label: '某组织项目', type: 'repositories', query: 'org:vercel topic:nextjs' },
+  { group: 'Issues', label: '好上手的 issue', type: 'issues', query: 'is:issue is:open label:"good first issue"' },
+  { group: 'Issues', label: '无人认领的 bug', type: 'issues', query: 'is:issue is:open label:bug no:assignee' },
+  { group: 'Issues', label: '我提的 issue', type: 'issues', query: 'is:issue author:@me' },
+  { group: 'Pull requests', label: '待我审的 PR', type: 'pullrequests', query: 'is:pr review-requested:@me' },
+  { group: 'Pull requests', label: '我提的 PR', type: 'pullrequests', query: 'is:pr author:@me' },
+  { group: 'Pull requests', label: '已合并的 PR', type: 'pullrequests', query: 'is:pr is:merged' },
+  { group: 'Pull requests', label: '关闭未合并的 PR', type: 'pullrequests', query: 'is:pr is:closed is:unmerged' },
+  { group: '代码', label: '仓库内搜关键词', type: 'code', query: 'repo:facebook/react "useEffect" language:JavaScript' },
+  { group: '代码', label: '按文件名查找', type: 'code', query: 'filename:*.config.js language:JavaScript' },
+  { group: '讨论', label: '已回答的讨论', type: 'discussions', query: 'is:discussion answered' },
+  { group: '用户', label: '高影响力用户', type: 'users', query: 'followers:>1000' },
+  { group: '提交', label: '我最近的提交', type: 'commits', query: 'author:@me' },
+];
+
 const OP_LIST = [
   { value: '>', label: '>' },
   { value: '>=', label: '>=' },
@@ -477,12 +496,15 @@ export function mountAssistant(options) {
     });
     themeToggleLink = h('a', { class: 'ghsa-version', href: '#', text: '主题：自动' });
     themeToggleLink.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
+    const tplLink = h('a', { class: 'ghsa-version', href: '#', title: '打开搜索模板库', text: '模板' });
+    tplLink.addEventListener('click', (e) => { e.preventDefault(); openTemplates(); });
     const hint = h('div', { class: 'ghsa-hint' }, [
       docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), themeToggleLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), tplLink,
     ]);
     applyTheme();
     updateLauncherToggleUI();
@@ -1130,7 +1152,7 @@ export function mountAssistant(options) {
     if (!st._open) st._open = {};
     // default open if configured, or if it already contains an active value
     const defaultOpen = !!group.open || (group.items || []).some((it) => isItemActive(st, it));
-    const open = (group.id in st._open) ? !!st._open[group.id] : defaultOpen;
+    const open = fieldFilter ? true : ((group.id in st._open) ? !!st._open[group.id] : defaultOpen);
     const wrap = h('div', { class: 'ghsa-group' + (open ? ' open' : '') });
     const chev = h('span', { class: 'ghsa-chevron', html: ICONS.chevron });
     const title = h('div', { class: 'ghsa-group-title' }, [
@@ -1471,6 +1493,51 @@ export function mountAssistant(options) {
     const note = h('div', { class: 'ghsa-restored', role: 'status' }, ['已回填当前搜索条件，可继续调整']);
     bodyEl.insertBefore(note, bodyEl.firstChild);
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+  }
+
+  // ---------- search templates dialog ----------
+  function openTemplates() {
+    const overlay = h('div', { class: 'ghsa-overlay ghsa-cl-overlay' });
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeTpl(); });
+    const modal = h('div', { class: 'ghsa-modal ghsa-cl-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '搜索模板' });
+    function closeTpl() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onTplKey, true);
+    }
+    function onTplKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeTpl(); } }
+    document.addEventListener('keydown', onTplKey, true);
+
+    const header = h('div', { class: 'ghsa-header' }, [
+      h('div', { class: 'ghsa-logo', html: ICONS.github }),
+      h('div', { class: 'ghsa-heading' }, [
+        h('h2', { class: 'ghsa-title', text: '搜索模板' }),
+        h('p', { class: 'ghsa-subtitle', text: '点一下即可套用到面板，再按需微调' }),
+      ]),
+      h('button', { class: 'ghsa-close', title: '关闭 (Esc)', 'aria-label': '关闭', onclick: closeTpl }, [svg('close')]),
+    ]);
+    const body = h('div', { class: 'ghsa-cl-body' });
+    const groups = {};
+    TEMPLATES.forEach((tpl) => { (groups[tpl.group] = groups[tpl.group] || []).push(tpl); });
+    Object.keys(groups).forEach((g) => {
+      body.appendChild(h('div', { class: 'ghsa-tpl-title', text: g }));
+      const list = h('div', { class: 'ghsa-tpl-list' });
+      groups[g].forEach((tpl) => {
+        const item = h('button', { class: 'ghsa-tpl-item', type: 'button' }, [
+          h('span', { class: 'ghsa-tpl-label', text: tpl.label }),
+          h('code', { class: 'ghsa-tpl-query', text: tpl.query }),
+        ]);
+        item.addEventListener('click', () => { closeTpl(); applyHistory({ type: tpl.type, query: tpl.query, sort: '' }); });
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    });
+    const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      h('div', { class: 'ghsa-spacer' }),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeTpl }, ['关闭']),
+    ]);
+    modal.appendChild(header); modal.appendChild(body); modal.appendChild(footer);
+    overlay.appendChild(modal);
+    root.appendChild(overlay);
   }
 
   // ---------- changelog dialog ----------

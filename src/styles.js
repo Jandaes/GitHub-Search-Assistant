@@ -550,6 +550,19 @@ select.ghsa-connector { appearance: none; }
 .ghsa-field-clear { border: 0; background: transparent; color: var(--fg-faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
 .ghsa-field-clear:hover { color: var(--danger); }
 
+/* search templates */
+.ghsa-tpl-title { font-size: 12px; font-weight: 700; color: var(--fg-muted); margin: 12px 0 6px; }
+.ghsa-tpl-title:first-child { margin-top: 2px; }
+.ghsa-tpl-list { display: flex; flex-direction: column; gap: 6px; }
+.ghsa-tpl-item {
+  display: flex; align-items: baseline; gap: 8px; text-align: left; width: 100%;
+  border: 1px solid var(--border); background: var(--bg); border-radius: 8px;
+  padding: 8px 10px; cursor: pointer; color: var(--fg);
+}
+.ghsa-tpl-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ghsa-tpl-label { font: 600 12px var(--sans); flex: 0 0 auto; }
+.ghsa-tpl-query { font: 11px var(--mono); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* conflict warnings + error notes */
 .ghsa-conflict {
   display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);
