@@ -504,6 +504,17 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-search {
+  flex: 0 1 120px; min-width: 90px; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;
+}
+.ghsa-hist-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-filter-toggle {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-filter-toggle.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
 .ghsa-hist-filter {
   flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg-muted);

@@ -1084,3 +1084,48 @@ test('middle-clicking the search button opens results in a new tab', () => {
   assert.ok(opened, 'window.open called on middle click');
   assert.match(opened, /q=cats/);
 });
+
+test('only-active view hides empty groups and restores on toggle', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const groupByTitle = (t) => [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf(t) !== -1);
+  groupByTitle('数据指标').querySelector('.ghsa-group-head')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+
+  const toggle = shadow.querySelector('.ghsa-filter-toggle');
+  toggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(toggle.classList.contains('on'));
+  const fields = shadow.querySelectorAll('.ghsa-field');
+  assert.equal(fields.length, 1, 'only the active field is shown');
+  assert.match(fields[0].textContent, /star/i);
+  assert.equal(groupByTitle('数据指标').querySelector('.ghsa-field').textContent.length > 0, true);
+
+  toggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(!toggle.classList.contains('on'));
+  assert.ok(shadow.querySelectorAll('.ghsa-field').length > 1, 'all fields restored');
+});
+
+test('history can be searched by keyword', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  const entries = ['cats', 'dogs', 'birds', 'fish', 'lions', 'tigers'].map((q, i) => ({
+    key: 'repositories|' + q + '|', type: 'repositories', query: q, sort: '', ts: i, pinned: false,
+  }));
+  window.localStorage.setItem('ghsa:history', JSON.stringify(entries));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const search = shadow.querySelector('.ghsa-hist-search');
+  assert.ok(search, 'history search input appears for many entries');
+  search.focus();
+  search.value = 'cats';
+  search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const chips = [...shadow.querySelectorAll('.ghsa-hist-chip')];
+  assert.equal(chips.length, 1, 'only matching history shown');
+  assert.match(chips[0].textContent, /cats/);
+  assert.ok(shadow.activeElement && shadow.activeElement.classList.contains('ghsa-hist-search'), 'focus restored after re-render');
+});

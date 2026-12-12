@@ -1,6 +1,6 @@
 {
   "name": "github-search-assistant",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "private": true,
   "description": "Tampermonkey userscript: visual advanced search builder for GitHub",
   "type": "module",

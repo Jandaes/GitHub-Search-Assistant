@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.20.0
+// @version      1.21.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.20.0";
+const APP_VERSION = "1.21.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -537,6 +537,17 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-search {
+  flex: 0 1 120px; min-width: 90px; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;
+}
+.ghsa-hist-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ghsa-filter-toggle {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-filter-toggle.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
 .ghsa-hist-filter {
   flex: 0 0 auto; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg-muted);
@@ -2670,6 +2681,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.21.0',
+    date: '2026-12-12',
+    highlights: [
+      '新增「只看已选」视图：字段筛选栏一键只显示已设置的条件，复杂表单一目了然，再点恢复。',
+      '历史支持关键词搜索：历史较多时出现搜索框，按内容即时过滤（输入时保持焦点）。',
+    ],
+  },
+  {
     version: '1.20.0',
     date: '2026-12-12',
     highlights: [
@@ -3017,6 +3036,8 @@ function mountAssistant(options) {
   let filterEl = null;
   let queryLenEl = null;
   let fieldFilter = '';
+  let onlyActive = false;
+  let historyQuery = '';
   let _qualifierNames = null;
   let themeMode = 'auto';
   let themeToggleLink = null;
@@ -3438,9 +3459,20 @@ function mountAssistant(options) {
     historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
     conflictEl = h('div', { class: 'ghsa-conflict', style: 'display:none', role: 'status' });
     const fieldSearchInput = h('input', { class: 'ghsa-field-search', type: 'text', placeholder: '筛选规则（如 stars、日期、license）…', 'aria-label': '筛选规则字段' });
+    const onlyActiveBtn = h('button', {
+      class: 'ghsa-filter-toggle', type: 'button', text: '只看已选', title: '只显示已设置的条件',
+      'aria-pressed': 'false',
+    });
+    onlyActiveBtn.addEventListener('click', () => {
+      onlyActive = !onlyActive;
+      onlyActiveBtn.classList.toggle('on', onlyActive);
+      onlyActiveBtn.setAttribute('aria-pressed', onlyActive ? 'true' : 'false');
+      renderBody();
+    });
     filterEl = h('div', { class: 'ghsa-field-filter', style: 'display:none' }, [
       svg('search'),
       fieldSearchInput,
+      onlyActiveBtn,
       h('button', {
         class: 'ghsa-field-clear', type: 'button', title: '清除筛选', text: '×',
         onclick: () => { fieldSearchInput.value = ''; fieldFilter = ''; renderBody(); fieldSearchInput.focus(); },
@@ -3756,16 +3788,22 @@ function mountAssistant(options) {
       return;
     }
 
-    const groups = fieldFilter
+    let groups = fieldFilter
       ? t.groups
         .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter)) }))
         .filter((g) => g.items.length)
       : t.groups;
+    if (onlyActive) {
+      const st = state();
+      groups = groups
+        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => isFieldActive(st, it)) }))
+        .filter((g) => g.items.length);
+    }
 
     if (!groups.length) {
       bodyEl.appendChild(h('div', { class: 'ghsa-empty' }, [
-        h('div', {}, [h('b', { text: '没有匹配的规则' })]),
-        h('div', { style: 'margin-top:6px', text: '换个关键词试试，或点右侧 × 清除筛选。' }),
+        h('div', {}, [h('b', { text: onlyActive && !fieldFilter ? '还没有已选条件' : '没有匹配的规则' })]),
+        h('div', { style: 'margin-top:6px', text: onlyActive && !fieldFilter ? '先设置一些条件，或点「只看已选」退出该视图。' : '换个关键词试试，或点右侧 × 清除筛选。' }),
       ]));
       return;
     }
@@ -4089,9 +4127,7 @@ function mountAssistant(options) {
       document.createTextNode(group.title),
       group.desc ? h('span', { class: 'ghsa-group-desc', text: group.desc }) : null,
     ]);
-    const groupActive = (group.items || []).filter((it) => isItemActive(st, it)
-      || (st.negated && st.negated[it.key])
-      || (st._negValues && st._negValues[it.key] && st._negValues[it.key].length)).length;
+    const groupActive = (group.items || []).filter((it) => isFieldActive(st, it)).length;
     const headChildren = [chev, title];
     if (groupActive) headChildren.push(h('span', { class: 'ghsa-group-count', title: '本组已选条件数', text: String(groupActive) }));
     if (groupActive) {
@@ -4121,6 +4157,12 @@ function mountAssistant(options) {
     if (it.kind === 'number' || it.kind === 'date') return !!(v && (v.v1 || v.v2));
     if (Array.isArray(v)) return v.length > 0;
     return v !== undefined && v !== null && String(v).trim() !== '';
+  }
+
+  function isFieldActive(st, it) {
+    return isItemActive(st, it)
+      || !!(st.negated && st.negated[it.key])
+      || !!(st._negValues && st._negValues[it.key] && st._negValues[it.key].length);
   }
 
   function markManualOff(st) { if ('manual' in st) st.manual = null; }
@@ -4585,6 +4627,8 @@ function mountAssistant(options) {
     if (!historyEl) return;
     const presets = presetStore ? presetStore.list() : [];
     const items = histStore ? histStore.list() : [];
+    const hadHistFocus = !!(shadow.activeElement && shadow.activeElement.classList
+      && shadow.activeElement.classList.contains('ghsa-hist-search'));
     historyEl.innerHTML = '';
     if (!presets.length && !items.length && !presetEditing) {
       // First-run / empty state: offer a few clickable examples instead of a blank bar.
@@ -4619,7 +4663,24 @@ function mountAssistant(options) {
       historyEl.appendChild(filterSel);
     }
 
-    const filtered = historyFilter === 'all' ? items : items.filter((it) => it.type === historyFilter);
+    if (items.length > 4) {
+      const histSearch = h('input', { class: 'ghsa-hist-search', type: 'search', placeholder: '搜索历史…', 'aria-label': '搜索历史' });
+      histSearch.value = historyQuery;
+      histSearch.addEventListener('input', () => {
+        historyQuery = histSearch.value.trim().toLowerCase();
+        renderHistory();
+      });
+      historyEl.appendChild(histSearch);
+    } else {
+      historyQuery = '';
+    }
+
+    let matching = items;
+    if (historyQuery) {
+      matching = matching.filter((it) => (it.query || '').toLowerCase().indexOf(historyQuery) !== -1
+        || String((SEARCH_TYPE_MAP[it.type] && SEARCH_TYPE_MAP[it.type].label) || '').toLowerCase().indexOf(historyQuery) !== -1);
+    }
+    const filtered = historyFilter === 'all' ? matching : matching.filter((it) => it.type === historyFilter);
     const shownItems = historyExpanded ? filtered : filtered.slice(0, 12);
     const chips = h('div', { class: 'ghsa-hist-chips' });
 
@@ -4686,8 +4747,13 @@ function mountAssistant(options) {
     if (!presetEditing && items.length) {
       historyEl.appendChild(h('button', {
         class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
-        onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
+        onclick: () => { if (histStore) { histStore.clear(true); historyQuery = ''; renderHistory(); } },
       }, ['清空历史']));
+    }
+
+    if (hadHistFocus) {
+      const ni = historyEl.querySelector('.ghsa-hist-search');
+      if (ni) { try { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } catch (e) { /* ignore */ } }
     }
   }
 

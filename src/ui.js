@@ -131,6 +131,8 @@ export function mountAssistant(options) {
   let filterEl = null;
   let queryLenEl = null;
   let fieldFilter = '';
+  let onlyActive = false;
+  let historyQuery = '';
   let _qualifierNames = null;
   let themeMode = 'auto';
   let themeToggleLink = null;
@@ -552,9 +554,20 @@ export function mountAssistant(options) {
     historyEl = h('div', { class: 'ghsa-history', style: 'display:none' });
     conflictEl = h('div', { class: 'ghsa-conflict', style: 'display:none', role: 'status' });
     const fieldSearchInput = h('input', { class: 'ghsa-field-search', type: 'text', placeholder: '筛选规则（如 stars、日期、license）…', 'aria-label': '筛选规则字段' });
+    const onlyActiveBtn = h('button', {
+      class: 'ghsa-filter-toggle', type: 'button', text: '只看已选', title: '只显示已设置的条件',
+      'aria-pressed': 'false',
+    });
+    onlyActiveBtn.addEventListener('click', () => {
+      onlyActive = !onlyActive;
+      onlyActiveBtn.classList.toggle('on', onlyActive);
+      onlyActiveBtn.setAttribute('aria-pressed', onlyActive ? 'true' : 'false');
+      renderBody();
+    });
     filterEl = h('div', { class: 'ghsa-field-filter', style: 'display:none' }, [
       svg('search'),
       fieldSearchInput,
+      onlyActiveBtn,
       h('button', {
         class: 'ghsa-field-clear', type: 'button', title: '清除筛选', text: '×',
         onclick: () => { fieldSearchInput.value = ''; fieldFilter = ''; renderBody(); fieldSearchInput.focus(); },
@@ -870,16 +883,22 @@ export function mountAssistant(options) {
       return;
     }
 
-    const groups = fieldFilter
+    let groups = fieldFilter
       ? t.groups
         .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter)) }))
         .filter((g) => g.items.length)
       : t.groups;
+    if (onlyActive) {
+      const st = state();
+      groups = groups
+        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => isFieldActive(st, it)) }))
+        .filter((g) => g.items.length);
+    }
 
     if (!groups.length) {
       bodyEl.appendChild(h('div', { class: 'ghsa-empty' }, [
-        h('div', {}, [h('b', { text: '没有匹配的规则' })]),
-        h('div', { style: 'margin-top:6px', text: '换个关键词试试，或点右侧 × 清除筛选。' }),
+        h('div', {}, [h('b', { text: onlyActive && !fieldFilter ? '还没有已选条件' : '没有匹配的规则' })]),
+        h('div', { style: 'margin-top:6px', text: onlyActive && !fieldFilter ? '先设置一些条件，或点「只看已选」退出该视图。' : '换个关键词试试，或点右侧 × 清除筛选。' }),
       ]));
       return;
     }
@@ -1203,9 +1222,7 @@ export function mountAssistant(options) {
       document.createTextNode(group.title),
       group.desc ? h('span', { class: 'ghsa-group-desc', text: group.desc }) : null,
     ]);
-    const groupActive = (group.items || []).filter((it) => isItemActive(st, it)
-      || (st.negated && st.negated[it.key])
-      || (st._negValues && st._negValues[it.key] && st._negValues[it.key].length)).length;
+    const groupActive = (group.items || []).filter((it) => isFieldActive(st, it)).length;
     const headChildren = [chev, title];
     if (groupActive) headChildren.push(h('span', { class: 'ghsa-group-count', title: '本组已选条件数', text: String(groupActive) }));
     if (groupActive) {
@@ -1235,6 +1252,12 @@ export function mountAssistant(options) {
     if (it.kind === 'number' || it.kind === 'date') return !!(v && (v.v1 || v.v2));
     if (Array.isArray(v)) return v.length > 0;
     return v !== undefined && v !== null && String(v).trim() !== '';
+  }
+
+  function isFieldActive(st, it) {
+    return isItemActive(st, it)
+      || !!(st.negated && st.negated[it.key])
+      || !!(st._negValues && st._negValues[it.key] && st._negValues[it.key].length);
   }
 
   function markManualOff(st) { if ('manual' in st) st.manual = null; }
@@ -1699,6 +1722,8 @@ export function mountAssistant(options) {
     if (!historyEl) return;
     const presets = presetStore ? presetStore.list() : [];
     const items = histStore ? histStore.list() : [];
+    const hadHistFocus = !!(shadow.activeElement && shadow.activeElement.classList
+      && shadow.activeElement.classList.contains('ghsa-hist-search'));
     historyEl.innerHTML = '';
     if (!presets.length && !items.length && !presetEditing) {
       // First-run / empty state: offer a few clickable examples instead of a blank bar.
@@ -1733,7 +1758,24 @@ export function mountAssistant(options) {
       historyEl.appendChild(filterSel);
     }
 
-    const filtered = historyFilter === 'all' ? items : items.filter((it) => it.type === historyFilter);
+    if (items.length > 4) {
+      const histSearch = h('input', { class: 'ghsa-hist-search', type: 'search', placeholder: '搜索历史…', 'aria-label': '搜索历史' });
+      histSearch.value = historyQuery;
+      histSearch.addEventListener('input', () => {
+        historyQuery = histSearch.value.trim().toLowerCase();
+        renderHistory();
+      });
+      historyEl.appendChild(histSearch);
+    } else {
+      historyQuery = '';
+    }
+
+    let matching = items;
+    if (historyQuery) {
+      matching = matching.filter((it) => (it.query || '').toLowerCase().indexOf(historyQuery) !== -1
+        || String((SEARCH_TYPE_MAP[it.type] && SEARCH_TYPE_MAP[it.type].label) || '').toLowerCase().indexOf(historyQuery) !== -1);
+    }
+    const filtered = historyFilter === 'all' ? matching : matching.filter((it) => it.type === historyFilter);
     const shownItems = historyExpanded ? filtered : filtered.slice(0, 12);
     const chips = h('div', { class: 'ghsa-hist-chips' });
 
@@ -1800,8 +1842,13 @@ export function mountAssistant(options) {
     if (!presetEditing && items.length) {
       historyEl.appendChild(h('button', {
         class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
-        onclick: () => { if (histStore) { histStore.clear(true); renderHistory(); } },
+        onclick: () => { if (histStore) { histStore.clear(true); historyQuery = ''; renderHistory(); } },
       }, ['清空历史']));
+    }
+
+    if (hadHistFocus) {
+      const ni = historyEl.querySelector('.ghsa-hist-search');
+      if (ni) { try { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } catch (e) { /* ignore */ } }
     }
   }
 
