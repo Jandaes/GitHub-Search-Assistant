@@ -1862,11 +1862,59 @@ export function mountAssistant(options) {
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
   }
 
+  function currentSettings() {
+    const s = {};
+    try {
+      const theme = window.localStorage.getItem('ghsa:theme');
+      if (theme) s.theme = theme;
+      const lastType = window.localStorage.getItem('ghsa:lastType');
+      if (lastType) s.lastType = lastType;
+      if (window.localStorage.getItem('ghsa:launcherHidden') === '1') s.launcherHidden = true;
+      const pos = window.localStorage.getItem('ghsa:launcherPos');
+      if (pos) s.launcherPos = JSON.parse(pos);
+      const sorts = {};
+      SEARCH_TYPES.forEach((t) => {
+        const v = window.localStorage.getItem('ghsa:sort:' + t.id);
+        if (v !== null) sorts[t.id] = v;
+      });
+      s.sorts = sorts;
+    } catch (e) { /* ignore */ }
+    return s;
+  }
+
+  function applySettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+    try {
+      if (settings.theme === 'auto' || settings.theme === 'light' || settings.theme === 'dark') {
+        window.localStorage.setItem('ghsa:theme', settings.theme);
+        themeMode = settings.theme;
+        applyTheme();
+      }
+      if (settings.lastType && SEARCH_TYPE_MAP[settings.lastType]) {
+        window.localStorage.setItem('ghsa:lastType', settings.lastType);
+      }
+      if (settings.launcherPos && isFinite(settings.launcherPos.x) && isFinite(settings.launcherPos.y)) {
+        window.localStorage.setItem('ghsa:launcherPos', JSON.stringify(settings.launcherPos));
+        placeLauncher(settings.launcherPos.x, settings.launcherPos.y);
+      }
+      if (typeof settings.launcherHidden === 'boolean') {
+        setLauncherHidden(settings.launcherHidden);
+      }
+      if (settings.sorts && typeof settings.sorts === 'object') {
+        Object.keys(settings.sorts).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && typeof settings.sorts[k] === 'string') {
+            window.localStorage.setItem('ghsa:sort:' + k, settings.sorts[k]);
+          }
+        });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function exportConfig() {
     let data;
     try {
       data = (typeof buildConfig === 'function')
-        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [])
+        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings())
         : { history: [], presets: [] };
     } catch (e) { flashNote('导出失败：' + (e && e.message ? e.message : e), true); return; }
     let downloaded = false;
@@ -1902,6 +1950,7 @@ export function mountAssistant(options) {
     if (!res.ok) { flashNote('导入失败：' + res.error, true); return res; }
     if (histStore) histStore.importEntries(res.history);
     if (presetStore) presetStore.importEntries(res.presets);
+    applySettings(res.settings);
     renderHistory();
     updatePreview();
     flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
@@ -1968,7 +2017,7 @@ export function mountAssistant(options) {
     getQuery,
     showChangelog: (entries, title) => openChangelog(entries, title),
     importConfigText,
-    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : []), null, 2),
+    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings()), null, 2),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);

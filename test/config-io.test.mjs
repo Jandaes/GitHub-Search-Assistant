@@ -33,3 +33,23 @@ test('parseConfig filters malformed entries', () => {
   assert.equal(res.history.length, 1);
   assert.equal(res.presets.length, 1);
 });
+
+test('settings round-trip and sanitization', () => {
+  const settings = {
+    theme: 'dark',
+    lastType: 'issues',
+    launcherPos: { x: 120, y: 240 },
+    launcherHidden: true,
+    sorts: { repositories: 'stars', issues: 'updated' },
+  };
+  const cfg = buildConfig([], [], settings);
+  const res = parseConfig(JSON.stringify(cfg));
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.settings, settings);
+
+  const bad = parseConfig(JSON.stringify({
+    app: CONFIG_APP,
+    settings: { theme: 'neon', lastType: 42, launcherPos: { x: 'a', y: 1 }, launcherHidden: 'yes', sorts: [] },
+  }));
+  assert.deepEqual(bad.settings, {});
+});

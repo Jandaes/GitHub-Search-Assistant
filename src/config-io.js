@@ -4,14 +4,32 @@
 export const CONFIG_APP = 'github-search-assistant';
 export const CONFIG_VERSION = 1;
 
-/** Build a portable config object from history & preset entries. */
-export function buildConfig(history, presets, exportedAt) {
+function sanitizeSettings(s) {
+  const out = {};
+  if (!s || typeof s !== 'object') return out;
+  if (s.theme === 'auto' || s.theme === 'light' || s.theme === 'dark') out.theme = s.theme;
+  if (typeof s.lastType === 'string' && s.lastType) out.lastType = s.lastType;
+  if (s.launcherPos && isFinite(s.launcherPos.x) && isFinite(s.launcherPos.y)) {
+    out.launcherPos = { x: Number(s.launcherPos.x), y: Number(s.launcherPos.y) };
+  }
+  if (typeof s.launcherHidden === 'boolean') out.launcherHidden = s.launcherHidden;
+  if (s.sorts && typeof s.sorts === 'object' && !Array.isArray(s.sorts)) {
+    const sorts = {};
+    Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });
+    out.sorts = sorts;
+  }
+  return out;
+}
+
+/** Build a portable config object from history, preset entries and settings. */
+export function buildConfig(history, presets, settings, exportedAt) {
   return {
     app: CONFIG_APP,
     configVersion: CONFIG_VERSION,
     exportedAt: exportedAt || new Date().toISOString(),
     history: Array.isArray(history) ? history : [],
     presets: Array.isArray(presets) ? presets : [],
+    settings: sanitizeSettings(settings),
   };
 }
 
@@ -35,7 +53,7 @@ export function parseConfig(text) {
   const presets = (Array.isArray(obj.presets) ? obj.presets : [])
     .filter((e) => e && e.name && e.type)
     .map((e) => ({ name: String(e.name), type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now() }));
-  return { ok: true, history, presets };
+  return { ok: true, history, presets, settings: sanitizeSettings(obj.settings) };
 }
 
 /** Download a JSON file (browser only). */

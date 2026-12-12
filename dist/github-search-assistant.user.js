@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.21.0
+// @version      1.22.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.21.0";
+const APP_VERSION = "1.22.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2458,14 +2458,32 @@ function createPresetStore(storage) {
 const CONFIG_APP = 'github-search-assistant';
 const CONFIG_VERSION = 1;
 
-/** Build a portable config object from history & preset entries. */
-function buildConfig(history, presets, exportedAt) {
+function sanitizeSettings(s) {
+  const out = {};
+  if (!s || typeof s !== 'object') return out;
+  if (s.theme === 'auto' || s.theme === 'light' || s.theme === 'dark') out.theme = s.theme;
+  if (typeof s.lastType === 'string' && s.lastType) out.lastType = s.lastType;
+  if (s.launcherPos && isFinite(s.launcherPos.x) && isFinite(s.launcherPos.y)) {
+    out.launcherPos = { x: Number(s.launcherPos.x), y: Number(s.launcherPos.y) };
+  }
+  if (typeof s.launcherHidden === 'boolean') out.launcherHidden = s.launcherHidden;
+  if (s.sorts && typeof s.sorts === 'object' && !Array.isArray(s.sorts)) {
+    const sorts = {};
+    Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });
+    out.sorts = sorts;
+  }
+  return out;
+}
+
+/** Build a portable config object from history, preset entries and settings. */
+function buildConfig(history, presets, settings, exportedAt) {
   return {
     app: CONFIG_APP,
     configVersion: CONFIG_VERSION,
     exportedAt: exportedAt || new Date().toISOString(),
     history: Array.isArray(history) ? history : [],
     presets: Array.isArray(presets) ? presets : [],
+    settings: sanitizeSettings(settings),
   };
 }
 
@@ -2489,7 +2507,7 @@ function parseConfig(text) {
   const presets = (Array.isArray(obj.presets) ? obj.presets : [])
     .filter((e) => e && e.name && e.type)
     .map((e) => ({ name: String(e.name), type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now() }));
-  return { ok: true, history, presets };
+  return { ok: true, history, presets, settings: sanitizeSettings(obj.settings) };
 }
 
 /** Download a JSON file (browser only). */
@@ -2680,6 +2698,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.22.0',
+    date: '2026-12-12',
+    highlights: [
+      '配置导入/导出现在包含全部偏好设置：主题、上次搜索类型、悬浮图标位置与隐藏状态、各类型排序；换设备/重装可完整恢复。',
+      '导入时会校验并过滤无效设置，避免损坏配置影响面板。',
+    ],
+  },
   {
     version: '1.21.0',
     date: '2026-12-12',
@@ -4767,11 +4793,59 @@ function mountAssistant(options) {
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
   }
 
+  function currentSettings() {
+    const s = {};
+    try {
+      const theme = window.localStorage.getItem('ghsa:theme');
+      if (theme) s.theme = theme;
+      const lastType = window.localStorage.getItem('ghsa:lastType');
+      if (lastType) s.lastType = lastType;
+      if (window.localStorage.getItem('ghsa:launcherHidden') === '1') s.launcherHidden = true;
+      const pos = window.localStorage.getItem('ghsa:launcherPos');
+      if (pos) s.launcherPos = JSON.parse(pos);
+      const sorts = {};
+      SEARCH_TYPES.forEach((t) => {
+        const v = window.localStorage.getItem('ghsa:sort:' + t.id);
+        if (v !== null) sorts[t.id] = v;
+      });
+      s.sorts = sorts;
+    } catch (e) { /* ignore */ }
+    return s;
+  }
+
+  function applySettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+    try {
+      if (settings.theme === 'auto' || settings.theme === 'light' || settings.theme === 'dark') {
+        window.localStorage.setItem('ghsa:theme', settings.theme);
+        themeMode = settings.theme;
+        applyTheme();
+      }
+      if (settings.lastType && SEARCH_TYPE_MAP[settings.lastType]) {
+        window.localStorage.setItem('ghsa:lastType', settings.lastType);
+      }
+      if (settings.launcherPos && isFinite(settings.launcherPos.x) && isFinite(settings.launcherPos.y)) {
+        window.localStorage.setItem('ghsa:launcherPos', JSON.stringify(settings.launcherPos));
+        placeLauncher(settings.launcherPos.x, settings.launcherPos.y);
+      }
+      if (typeof settings.launcherHidden === 'boolean') {
+        setLauncherHidden(settings.launcherHidden);
+      }
+      if (settings.sorts && typeof settings.sorts === 'object') {
+        Object.keys(settings.sorts).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && typeof settings.sorts[k] === 'string') {
+            window.localStorage.setItem('ghsa:sort:' + k, settings.sorts[k]);
+          }
+        });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function exportConfig() {
     let data;
     try {
       data = (typeof buildConfig === 'function')
-        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [])
+        ? buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings())
         : { history: [], presets: [] };
     } catch (e) { flashNote('导出失败：' + (e && e.message ? e.message : e), true); return; }
     let downloaded = false;
@@ -4807,6 +4881,7 @@ function mountAssistant(options) {
     if (!res.ok) { flashNote('导入失败：' + res.error, true); return res; }
     if (histStore) histStore.importEntries(res.history);
     if (presetStore) presetStore.importEntries(res.presets);
+    applySettings(res.settings);
     renderHistory();
     updatePreview();
     flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
@@ -4873,7 +4948,7 @@ function mountAssistant(options) {
     getQuery,
     showChangelog: (entries, title) => openChangelog(entries, title),
     importConfigText,
-    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : []), null, 2),
+    exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings()), null, 2),
     host,
     destroy() {
       document.removeEventListener('keydown', onKeydown, true);

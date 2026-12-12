@@ -1129,3 +1129,27 @@ test('history can be searched by keyword', () => {
   assert.match(chips[0].textContent, /cats/);
   assert.ok(shadow.activeElement && shadow.activeElement.classList.contains('ghsa-hist-search'), 'focus restored after re-render');
 });
+
+test('export includes settings and import applies them', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+
+  window.localStorage.setItem('ghsa:theme', 'light');
+  window.localStorage.setItem('ghsa:sort:repositories', 'forks');
+  const json = JSON.parse(window.__GHSA__.exportConfigJSON());
+  assert.equal(json.settings.theme, 'light');
+  assert.equal(json.settings.sorts.repositories, 'forks');
+
+  const res = window.__GHSA__.importConfigText(JSON.stringify({
+    app: 'github-search-assistant',
+    history: [],
+    presets: [],
+    settings: { theme: 'dark', launcherHidden: true },
+  }));
+  assert.equal(res.ok, true);
+  assert.ok(shadow.querySelector('.ghsa-root').classList.contains('ghsa-dark'), 'theme applied');
+  assert.ok(shadow.querySelector('.ghsa-launcher').classList.contains('ghsa-user-hidden'), 'launcher hidden applied');
+  assert.equal(window.localStorage.getItem('ghsa:theme'), 'dark');
+});
