@@ -4,6 +4,13 @@
 
 > 语法依据：[GitHub 代码搜索语法](https://docs.github.com/zh/search-github/github-code-search/understanding-github-code-search-syntax) · [了解搜索语法](https://docs.github.com/zh/search-github/getting-started-with-searching-on-github/understanding-the-search-syntax) · 各类型搜索（仓库/Issues/用户/提交…）官方文档。
 
+**🔗 相关链接**
+
+- GitHub 仓库：<https://github.com/Jandaes/GitHub-Search-Assistant>
+- GreasyFork（油猴子安装 / 更新）：<https://greasyfork.org/zh-CN/scripts/607419>
+- GitHub 直装：<https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js>
+- 更新日志：[CHANGELOG.md](CHANGELOG.md)
+
 ---
 
 ## ✨ 功能特性
@@ -43,6 +50,7 @@
 - **细节增强**：类型标签支持 Home/End 跳转；未闭合引号会提示。
 - **智能默认**：按当前页面路径自动选类型（Issues/PR/Discussions/Commits）；记住每种类型的排序。
 - **模板库**：面板底部「模板」，按场景一键套用常见查询。
+- **项目链接**：面板底部提供 GitHub / GreasyFork 直达链接。
 - **快捷入口**：点击头部搜索框、按 `/` 键，或右下角悬浮按钮均可打开。
 
 ## 📦 安装

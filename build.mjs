@@ -38,8 +38,10 @@ const banner = `// ==UserScript==
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDk2OWRhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTEiIGN5PSIxMSIgcj0iNyIvPjxwYXRoIGQ9Im0yMSAyMS00LjMtNC4zIi8+PC9zdmc+
 // @grant        none
 // @run-at       document-idle
-// @supportURL   https://github.com/Jandaes/GitHub-Search-Assistant
+// @supportURL   https://github.com/Jandaes/GitHub-Search-Assistant/issues
 // @homepageURL  https://github.com/Jandaes/GitHub-Search-Assistant
+// @source       https://github.com/Jandaes/GitHub-Search-Assistant
+// @website      https://greasyfork.org/zh-CN/scripts/607419
 // @updateURL    https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
 // ==/UserScript==

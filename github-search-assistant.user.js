@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.16.0
+// @version      1.17.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -12,8 +12,10 @@
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDk2OWRhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTEiIGN5PSIxMSIgcj0iNyIvPjxwYXRoIGQ9Im0yMSAyMS00LjMtNC4zIi8+PC9zdmc+
 // @grant        none
 // @run-at       document-idle
-// @supportURL   https://github.com/Jandaes/GitHub-Search-Assistant
+// @supportURL   https://github.com/Jandaes/GitHub-Search-Assistant/issues
 // @homepageURL  https://github.com/Jandaes/GitHub-Search-Assistant
+// @source       https://github.com/Jandaes/GitHub-Search-Assistant
+// @website      https://greasyfork.org/zh-CN/scripts/607419
 // @updateURL    https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
 // @downloadURL  https://raw.githubusercontent.com/Jandaes/GitHub-Search-Assistant/main/github-search-assistant.user.js
 // ==/UserScript==
@@ -26,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.16.0";
+const APP_VERSION = "1.17.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2614,6 +2616,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.17.0',
+    date: '2026-12-12',
+    highlights: [
+      '面板底部新增「GitHub」「GreasyFork」链接，一键跳到项目仓库与油猴子安装/更新页；脚本元数据补充 homepage / source / website。',
+    ],
+  },
+  {
     version: '1.16.0',
     date: '2026-12-12',
     highlights: [
@@ -2855,6 +2864,9 @@ const TEMPLATES = [
   { group: '用户', label: '高影响力用户', type: 'users', query: 'followers:>1000' },
   { group: '提交', label: '我最近的提交', type: 'commits', query: 'author:@me' },
 ];
+
+const PROJECT_URL = 'https://github.com/Jandaes/GitHub-Search-Assistant';
+const GREASYFORK_URL = 'https://greasyfork.org/zh-CN/scripts/607419';
 
 const OP_LIST = [
   { value: '>', label: '>' },
@@ -3298,8 +3310,12 @@ function mountAssistant(options) {
     themeToggleLink.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
     const tplLink = h('a', { class: 'ghsa-version', href: '#', title: '打开搜索模板库', text: '模板' });
     tplLink.addEventListener('click', (e) => { e.preventDefault(); openTemplates(); });
+    const repoLink = h('a', { class: 'ghsa-version', href: PROJECT_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GitHub 仓库', text: 'GitHub' });
+    const gfLink = h('a', { class: 'ghsa-version', href: GREASYFORK_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GreasyFork 安装 / 更新页', text: 'GreasyFork' });
     const hint = h('div', { class: 'ghsa-hint' }, [
-      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
+      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), repoLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), gfLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,

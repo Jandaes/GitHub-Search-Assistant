@@ -56,6 +56,9 @@ const TEMPLATES = [
   { group: '提交', label: '我最近的提交', type: 'commits', query: 'author:@me' },
 ];
 
+const PROJECT_URL = 'https://github.com/Jandaes/GitHub-Search-Assistant';
+const GREASYFORK_URL = 'https://greasyfork.org/zh-CN/scripts/607419';
+
 const OP_LIST = [
   { value: '>', label: '>' },
   { value: '>=', label: '>=' },
@@ -498,8 +501,12 @@ export function mountAssistant(options) {
     themeToggleLink.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
     const tplLink = h('a', { class: 'ghsa-version', href: '#', title: '打开搜索模板库', text: '模板' });
     tplLink.addEventListener('click', (e) => { e.preventDefault(); openTemplates(); });
+    const repoLink = h('a', { class: 'ghsa-version', href: PROJECT_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GitHub 仓库', text: 'GitHub' });
+    const gfLink = h('a', { class: 'ghsa-version', href: GREASYFORK_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GreasyFork 安装 / 更新页', text: 'GreasyFork' });
     const hint = h('div', { class: 'ghsa-hint' }, [
-      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
+      docsLink, h('span', { class: 'ghsa-sep', text: ' · ' }), repoLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), gfLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), versionLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), exportLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), importLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,

@@ -413,7 +413,7 @@ test('footer version link opens the changelog', () => {
   const { window } = dom;
   window.eval(code);
   const shadow = openViaHeader(window);
-  const ver = shadow.querySelector('.ghsa-version');
+  const ver = [...shadow.querySelectorAll('.ghsa-version')].find((a) => /^v\d+\.\d+\.\d+/.test(a.textContent));
   assert.ok(ver, 'version link exists');
   assert.match(ver.textContent, /v\d+\.\d+\.\d+/);
   ver.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -988,4 +988,19 @@ test('filtering rules auto-expands matching groups', () => {
     .find((g) => /数据指标|指标/.test(g.querySelector('.ghsa-group-title').textContent));
   assert.ok(group, 'metric group present');
   assert.ok(group.classList.contains('open'), 'matching group auto-expanded while filtering');
+});
+
+test('footer links point to the GitHub repo and GreasyFork page', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const links = [...shadow.querySelectorAll('.ghsa-hint a')];
+  const repo = links.find((a) => a.textContent === 'GitHub');
+  const gf = links.find((a) => a.textContent === 'GreasyFork');
+  assert.ok(repo, 'GitHub link exists');
+  assert.match(repo.getAttribute('href'), /github\.com\/Jandaes\/GitHub-Search-Assistant/);
+  assert.equal(repo.getAttribute('target'), '_blank');
+  assert.ok(gf, 'GreasyFork link exists');
+  assert.match(gf.getAttribute('href'), /greasyfork\.org\/.*607419/);
 });

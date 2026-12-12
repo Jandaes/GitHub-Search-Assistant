@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.17.0',
+    date: '2026-12-12',
+    highlights: [
+      '面板底部新增「GitHub」「GreasyFork」链接，一键跳到项目仓库与油猴子安装/更新页；脚本元数据补充 homepage / source / website。',
+    ],
+  },
+  {
     version: '1.16.0',
     date: '2026-12-12',
     highlights: [
