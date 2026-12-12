@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.19.0',
+    date: '2026-12-12',
+    highlights: [
+      '新增「快捷键」帮助面板：底部点「快捷键」查看键盘操作与悬浮图标手势。',
+      '查询预览显示字符数（N 字符），超过 256 字符标红提醒可能被 GitHub 截断。',
+    ],
+  },
+  {
     version: '1.18.0',
     date: '2026-12-12',
     highlights: [

@@ -563,6 +563,16 @@ select.ghsa-connector { appearance: none; }
 .ghsa-tpl-label { font: 600 12px var(--sans); flex: 0 0 auto; }
 .ghsa-tpl-query { font: 11px var(--mono); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* query length + shortcuts help */
+.ghsa-query-len { flex: 0 0 auto; font-size: 10.5px; color: var(--fg-faint); }
+.ghsa-query-len.warn { color: var(--danger); font-weight: 600; }
+.ghsa-help-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+.ghsa-help-row:last-child { border-bottom: 0; }
+.ghsa-kbd {
+  flex: 0 0 auto; font: 600 11px var(--mono); padding: 2px 7px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--bg-subtle); color: var(--fg);
+}
+
 /* conflict warnings + error notes */
 .ghsa-conflict {
   display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);

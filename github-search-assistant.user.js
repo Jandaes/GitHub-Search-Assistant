@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.18.0
+// @version      1.19.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.18.0";
+const APP_VERSION = "1.19.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -595,6 +595,16 @@ select.ghsa-connector { appearance: none; }
 .ghsa-tpl-item:hover { border-color: var(--accent); background: var(--accent-soft); }
 .ghsa-tpl-label { font: 600 12px var(--sans); flex: 0 0 auto; }
 .ghsa-tpl-query { font: 11px var(--mono); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* query length + shortcuts help */
+.ghsa-query-len { flex: 0 0 auto; font-size: 10.5px; color: var(--fg-faint); }
+.ghsa-query-len.warn { color: var(--danger); font-weight: 600; }
+.ghsa-help-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+.ghsa-help-row:last-child { border-bottom: 0; }
+.ghsa-kbd {
+  flex: 0 0 auto; font: 600 11px var(--mono); padding: 2px 7px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--bg-subtle); color: var(--fg);
+}
 
 /* conflict warnings + error notes */
 .ghsa-conflict {
@@ -2660,6 +2670,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.19.0',
+    date: '2026-12-12',
+    highlights: [
+      '新增「快捷键」帮助面板：底部点「快捷键」查看键盘操作与悬浮图标手势。',
+      '查询预览显示字符数（N 字符），超过 256 字符标红提醒可能被 GitHub 截断。',
+    ],
+  },
+  {
     version: '1.18.0',
     date: '2026-12-12',
     highlights: [
@@ -2989,6 +3007,7 @@ function mountAssistant(options) {
   let acActive = 0;
   let acToken = null;
   let filterEl = null;
+  let queryLenEl = null;
   let fieldFilter = '';
   let _qualifierNames = null;
   let themeMode = 'auto';
@@ -3307,6 +3326,7 @@ function mountAssistant(options) {
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
       (countEl = h('span', { class: 'ghsa-count', title: '已启用的条件数量（点击清空）', role: 'button', tabindex: '0' }, ['未设条件'])),
+      (queryLenEl = h('span', { class: 'ghsa-query-len' })),
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
       linkBtn,
@@ -3361,6 +3381,8 @@ function mountAssistant(options) {
     themeToggleLink.addEventListener('click', (e) => { e.preventDefault(); cycleTheme(); });
     const tplLink = h('a', { class: 'ghsa-version', href: '#', title: '打开搜索模板库', text: '模板' });
     tplLink.addEventListener('click', (e) => { e.preventDefault(); openTemplates(); });
+    const helpLink = h('a', { class: 'ghsa-version', href: '#', title: '查看快捷键', text: '快捷键' });
+    helpLink.addEventListener('click', (e) => { e.preventDefault(); openHelp(); });
     const repoLink = h('a', { class: 'ghsa-version', href: PROJECT_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GitHub 仓库', text: 'GitHub' });
     const gfLink = h('a', { class: 'ghsa-version', href: GREASYFORK_URL, target: '_blank', rel: 'noopener noreferrer', title: 'GreasyFork 安装 / 更新页', text: 'GreasyFork' });
     const hint = h('div', { class: 'ghsa-hint' }, [
@@ -3372,6 +3394,7 @@ function mountAssistant(options) {
       h('span', { class: 'ghsa-sep', text: ' · ' }), launcherToggleLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), themeToggleLink,
       h('span', { class: 'ghsa-sep', text: ' · ' }), tplLink,
+      h('span', { class: 'ghsa-sep', text: ' · ' }), helpLink,
     ]);
     applyTheme();
     updateLauncherToggleUI();
@@ -3483,6 +3506,12 @@ function mountAssistant(options) {
     // incidental re-render / re-open while the user is editing.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!st.rawOpen);
     const q = getQuery();
+    if (queryLenEl) {
+      const len = (q || '').length;
+      queryLenEl.textContent = len ? (len + ' 字符') : '';
+      queryLenEl.classList.toggle('warn', len > 256);
+      queryLenEl.title = len > 256 ? '查询较长，GitHub 可能会截断' : '';
+    }
     if (!q) {
       previewCodeEl.innerHTML = '<span class="ph">在下方选择规则或输入关键词，这里实时显示查询语句…</span>';
     } else {
@@ -4377,6 +4406,51 @@ function mountAssistant(options) {
     const note = h('div', { class: 'ghsa-restored', role: 'status' }, ['已回填当前搜索条件，可继续调整']);
     bodyEl.insertBefore(note, bodyEl.firstChild);
     setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+  }
+
+  // ---------- shortcuts help dialog ----------
+  function openHelp() {
+    const HELP_ITEMS = [
+      { keys: '/', text: '打开面板（GitHub 搜索框聚焦时）' },
+      { keys: 'Esc', text: '关闭面板或弹窗' },
+      { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果' },
+      { keys: '← / →', text: '在类型标签上切换搜索类型' },
+      { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },
+      { keys: 'Tab / Shift+Tab', text: '在面板内移动焦点' },
+      { keys: '拖动图标', text: '移动右下角悬浮图标（位置会保存）' },
+      { keys: '右键 / 长按图标', text: '隐藏图标或重置位置' },
+    ];
+    const overlay = h('div', { class: 'ghsa-overlay ghsa-cl-overlay' });
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeHelp(); });
+    const modal = h('div', { class: 'ghsa-modal ghsa-cl-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '快捷键' });
+    function closeHelp() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onHelpKey, true);
+    }
+    function onHelpKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeHelp(); } }
+    document.addEventListener('keydown', onHelpKey, true);
+    const header = h('div', { class: 'ghsa-header' }, [
+      h('div', { class: 'ghsa-logo', html: ICONS.github }),
+      h('div', { class: 'ghsa-heading' }, [
+        h('h2', { class: 'ghsa-title', text: '快捷键' }),
+        h('p', { class: 'ghsa-subtitle', text: '键盘操作与悬浮图标手势' }),
+      ]),
+      h('button', { class: 'ghsa-close', title: '关闭 (Esc)', 'aria-label': '关闭', onclick: closeHelp }, [svg('close')]),
+    ]);
+    const body = h('div', { class: 'ghsa-cl-body' });
+    HELP_ITEMS.forEach((it) => {
+      body.appendChild(h('div', { class: 'ghsa-help-row' }, [
+        h('kbd', { class: 'ghsa-kbd', text: it.keys }),
+        h('span', { text: it.text }),
+      ]));
+    });
+    const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      h('div', { class: 'ghsa-spacer' }),
+      h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeHelp }, ['我知道了']),
+    ]);
+    modal.appendChild(header); modal.appendChild(body); modal.appendChild(footer);
+    overlay.appendChild(modal);
+    root.appendChild(overlay);
   }
 
   // ---------- search templates dialog ----------

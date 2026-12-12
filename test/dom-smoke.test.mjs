@@ -1021,3 +1021,37 @@ test('pasting a GitHub search URL parses it into the panel', () => {
   assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>10/);
   assert.match(shadow.querySelector('.ghsa-restored').textContent, /已从链接解析/);
 });
+
+test('shortcuts help dialog opens and closes', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const helpLink = [...shadow.querySelectorAll('.ghsa-version')].find((a) => a.textContent === '快捷键');
+  helpLink.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const dialogs = [...shadow.querySelectorAll('.ghsa-cl-modal')];
+  const dlg = dialogs[dialogs.length - 1];
+  assert.ok(dlg, 'help dialog opens');
+  assert.match(dlg.textContent, /Ctrl\/⌘ \+ Enter/);
+  assert.match(dlg.textContent, /拖动图标/);
+  const closeBtn = [...dlg.querySelectorAll('button')].find((b) => b.textContent === '我知道了');
+  closeBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-cl-modal'), null, 'help dialog closed');
+});
+
+test('query character count shows and warns above 256 chars', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const lenEl = shadow.querySelector('.ghsa-query-len');
+  assert.equal(lenEl.textContent, '4 字符');
+  assert.equal(lenEl.classList.contains('warn'), false);
+  kw.value = 'a'.repeat(300);
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(lenEl.textContent, '300 字符');
+  assert.equal(lenEl.classList.contains('warn'), true);
+});
