@@ -229,6 +229,11 @@ export function mountAssistant(options) {
         const t = SEARCH_TYPE_MAP[activeTypeId];
         const valid = saved !== null && t && t.sort && t.sort.options && t.sort.options.some((o) => o.value === saved);
         if (valid) st.sort = saved;
+        const groupsRaw = window.localStorage.getItem('ghsa:groups:' + activeTypeId);
+        if (groupsRaw) {
+          const map = JSON.parse(groupsRaw);
+          if (map && typeof map === 'object' && !Array.isArray(map)) st._open = map;
+        }
       } catch (e) { /* ignore */ }
       states.set(activeTypeId, st);
     }
@@ -1257,12 +1262,17 @@ export function mountAssistant(options) {
     return line;
   }
 
+  function saveGroups(st) {
+    try { window.localStorage.setItem('ghsa:groups:' + activeTypeId, JSON.stringify(st._open || {})); } catch (e) { /* ignore */ }
+  }
+
   function setAllGroups(open) {
     const t = typeDef();
     if (!t || !t.groups) return;
     const st = state();
     if (!st._open) st._open = {};
     t.groups.forEach((g) => { st._open[g.id] = open; });
+    saveGroups(st);
     renderBody();
   }
 
@@ -1301,6 +1311,7 @@ export function mountAssistant(options) {
       const now = wrap.classList.toggle('open');
       head.setAttribute('aria-expanded', now ? 'true' : 'false');
       st._open[group.id] = now;
+      saveGroups(st);
     };
     head.addEventListener('click', toggle);
     head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
@@ -1782,6 +1793,8 @@ export function mountAssistant(options) {
     if (item.sort) st.sort = item.sort;
     setType(activeTypeId);
     updatePreview();
+    const label = (SEARCH_TYPE_MAP[item.type] && SEARCH_TYPE_MAP[item.type].label) || item.type;
+    try { flashNote('已应用：' + label); } catch (e) { /* ignore */ }
   }
 
   function renderHistory() {

@@ -1229,3 +1229,37 @@ test('tabs show a badge with the active condition count', () => {
   assert.equal(badge.textContent, '1');
   assert.equal(issuesTab.querySelector('.ghsa-tab-badge'), null, 'issues tab has no badge');
 });
+
+test('group open/closed state persists across reload', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const groupByTitle = (s) => [...s.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf('数据指标') !== -1);
+  const g1 = groupByTitle(shadow);
+  const initiallyOpen = g1.classList.contains('open');
+  g1.querySelector('.ghsa-group-head').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const nowOpen = groupByTitle(shadow).classList.contains('open');
+  assert.notEqual(nowOpen, initiallyOpen, 'toggled');
+  const raw = window.localStorage.getItem('ghsa:groups:repositories');
+  assert.ok(raw && Object.keys(JSON.parse(raw)).length > 0, 'state persisted');
+
+  const dom2 = makeDom();
+  dom2.window.localStorage.setItem('ghsa:groups:repositories', raw);
+  dom2.window.eval(code);
+  const shadow2 = openViaHeader(dom2.window);
+  assert.equal(groupByTitle(shadow2).classList.contains('open'), nowOpen, 'restored after reload');
+});
+
+test('applying a history item shows a confirmation note', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats|', type: 'repositories', query: 'cats', sort: '', ts: Date.now(), pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  shadow.querySelector('.ghsa-hist-chip').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-restored').textContent, /已应用/);
+});
