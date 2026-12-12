@@ -20,34 +20,6 @@
     '.AppHeader input[name="q"]',
   ];
 
-  const TYPE_PARAM_MAP = {
-    repositories: 'repositories',
-    Repositories: 'repositories',
-    code: 'code',
-    Code: 'code',
-    issues: 'issues',
-    Issues: 'issues',
-    pullrequests: 'pullrequests',
-    pullRequests: 'pullrequests',
-    discussions: 'discussions',
-    users: 'users',
-    commits: 'commits',
-    Commits: 'commits',
-    topics: 'topics',
-    Topics: 'topics',
-    marketplace: 'marketplace',
-    Marketplace: 'marketplace',
-    wikis: 'wikis',
-    Wikis: 'wikis',
-    discussions: 'discussions',
-    Discussions: 'discussions',
-    users: 'users',
-    Users: 'users',
-    RegistryPackages: 'RegistryPackages',
-    registrypackages: 'RegistryPackages',
-    packages: 'RegistryPackages',
-  };
-
   let assistant = null;
   let mountedHost = null;
 

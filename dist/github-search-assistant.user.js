@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.17.0
+// @version      1.18.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.18.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -1369,6 +1369,33 @@ const SEARCH_TYPES = [
   },
 ];
 
+// Map GitHub `?type=` values (and common aliases) to internal type ids.
+const TYPE_PARAM_MAP = {
+  repositories: 'repositories',
+  Repositories: 'repositories',
+  code: 'code',
+  Code: 'code',
+  issues: 'issues',
+  Issues: 'issues',
+  pullrequests: 'pullrequests',
+  pullRequests: 'pullrequests',
+  discussions: 'discussions',
+  Discussions: 'discussions',
+  users: 'users',
+  Users: 'users',
+  commits: 'commits',
+  Commits: 'commits',
+  topics: 'topics',
+  Topics: 'topics',
+  marketplace: 'marketplace',
+  Marketplace: 'marketplace',
+  wikis: 'wikis',
+  Wikis: 'wikis',
+  RegistryPackages: 'RegistryPackages',
+  registrypackages: 'RegistryPackages',
+  packages: 'RegistryPackages',
+};
+
 const SEARCH_TYPE_MAP = SEARCH_TYPES.reduce((acc, t) => {
   acc[t.id] = t;
   return acc;
@@ -1881,6 +1908,23 @@ function assignItemValue(st, item, rawVal, negated) {
       return true;
     }
   }
+}
+
+/** Parse a GitHub search URL into { typeParam, query, sort }; null when not a search URL. */
+function parseSearchUrl(text) {
+  const s = String(text || '').trim();
+  if (!s) return null;
+  let u;
+  try { u = new URL(s); } catch (e) { return null; }
+  if (!/(^|\.)github\.com$/i.test(u.hostname)) return null;
+  if (u.pathname !== '/search') return null;
+  const q = u.searchParams.get('q');
+  if (q == null) return null;
+  return {
+    typeParam: u.searchParams.get('type') || '',
+    query: q,
+    sort: u.searchParams.get('s') || '',
+  };
 }
 
 // ================= src/regex-builder.js =================
@@ -2615,6 +2659,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.18.0',
+    date: '2026-12-12',
+    highlights: [
+      '粘贴 GitHub 搜索链接自动解析：在关键词框粘贴 `/search?q=...&type=...&s=...`，自动切换搜索类型并填入关键词、限定符与排序。',
+    ],
+  },
   {
     version: '1.17.0',
     date: '2026-12-12',
@@ -3736,6 +3787,23 @@ function mountAssistant(options) {
       row._rbApi.rerender();
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
+    input.addEventListener('paste', (e) => {
+      try {
+        const cd = e.clipboardData || (window.clipboardData || null);
+        const text = cd ? cd.getData('text') : '';
+        const parsed = (typeof parseSearchUrl === 'function') ? parseSearchUrl(text) : null;
+        if (!parsed) return;
+        const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
+        e.preventDefault();
+        activeTypeId = typeId;
+        const ns = restoreState(typeDef(), parsed.query || '');
+        states.set(activeTypeId, ns);
+        if (parsed.sort) ns.sort = parsed.sort;
+        setType(activeTypeId);
+        updatePreview();
+        flashNote('已从链接解析搜索条件');
+      } catch (err) { /* ignore */ }
+    });
     rowEl.appendChild(input);
 
     const mode = h('select', { class: 'ghsa-select', style: 'width:78px;flex:0 0 auto' });
@@ -4680,34 +4748,6 @@ function mountAssistant(options) {
     'header input[name="q"]',
     '.AppHeader input[name="q"]',
   ];
-
-  const TYPE_PARAM_MAP = {
-    repositories: 'repositories',
-    Repositories: 'repositories',
-    code: 'code',
-    Code: 'code',
-    issues: 'issues',
-    Issues: 'issues',
-    pullrequests: 'pullrequests',
-    pullRequests: 'pullrequests',
-    discussions: 'discussions',
-    users: 'users',
-    commits: 'commits',
-    Commits: 'commits',
-    topics: 'topics',
-    Topics: 'topics',
-    marketplace: 'marketplace',
-    Marketplace: 'marketplace',
-    wikis: 'wikis',
-    Wikis: 'wikis',
-    discussions: 'discussions',
-    Discussions: 'discussions',
-    users: 'users',
-    Users: 'users',
-    RegistryPackages: 'RegistryPackages',
-    registrypackages: 'RegistryPackages',
-    packages: 'RegistryPackages',
-  };
 
   let assistant = null;
   let mountedHost = null;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuery, buildQuery, tokenizeQuery, createState } from '../src/query-builder.js';
+import { parseQuery, buildQuery, tokenizeQuery, createState, parseSearchUrl } from '../src/query-builder.js';
 import { SEARCH_TYPE_MAP } from '../src/qualifiers.js';
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
@@ -82,4 +82,15 @@ test('multi-language OR parses back into an array', () => {
   const out = norm(buildQuery(SEARCH_TYPE_MAP.repositories, st));
   assert.match(out, /language:Python OR language:Go/);
   assert.match(out, /stars:>100/);
+});
+
+
+test('parseSearchUrl extracts type, query and sort', () => {
+  assert.deepEqual(
+    parseSearchUrl('https://github.com/search?q=cats%20stars:%3E10&type=issues&s=updated'),
+    { typeParam: 'issues', query: 'cats stars:>10', sort: 'updated' }
+  );
+  assert.equal(parseSearchUrl('https://example.com/search?q=x'), null);
+  assert.equal(parseSearchUrl('https://github.com/o/r'), null);
+  assert.equal(parseSearchUrl('not a url'), null);
 });

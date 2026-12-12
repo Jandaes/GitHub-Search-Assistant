@@ -927,6 +927,23 @@ export function mountAssistant(options) {
       row._rbApi.rerender();
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
+    input.addEventListener('paste', (e) => {
+      try {
+        const cd = e.clipboardData || (window.clipboardData || null);
+        const text = cd ? cd.getData('text') : '';
+        const parsed = (typeof parseSearchUrl === 'function') ? parseSearchUrl(text) : null;
+        if (!parsed) return;
+        const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
+        e.preventDefault();
+        activeTypeId = typeId;
+        const ns = restoreState(typeDef(), parsed.query || '');
+        states.set(activeTypeId, ns);
+        if (parsed.sort) ns.sort = parsed.sort;
+        setType(activeTypeId);
+        updatePreview();
+        flashNote('已从链接解析搜索条件');
+      } catch (err) { /* ignore */ }
+    });
     rowEl.appendChild(input);
 
     const mode = h('select', { class: 'ghsa-select', style: 'width:78px;flex:0 0 auto' });

@@ -505,3 +505,20 @@ function assignItemValue(st, item, rawVal, negated) {
     }
   }
 }
+
+/** Parse a GitHub search URL into { typeParam, query, sort }; null when not a search URL. */
+export function parseSearchUrl(text) {
+  const s = String(text || '').trim();
+  if (!s) return null;
+  let u;
+  try { u = new URL(s); } catch (e) { return null; }
+  if (!/(^|\.)github\.com$/i.test(u.hostname)) return null;
+  if (u.pathname !== '/search') return null;
+  const q = u.searchParams.get('q');
+  if (q == null) return null;
+  return {
+    typeParam: u.searchParams.get('type') || '',
+    query: q,
+    sort: u.searchParams.get('s') || '',
+  };
+}

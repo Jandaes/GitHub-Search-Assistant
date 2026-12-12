@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.18.0',
+    date: '2026-12-12',
+    highlights: [
+      '粘贴 GitHub 搜索链接自动解析：在关键词框粘贴 `/search?q=...&type=...&s=...`，自动切换搜索类型并填入关键词、限定符与排序。',
+    ],
+  },
+  {
     version: '1.17.0',
     date: '2026-12-12',
     highlights: [

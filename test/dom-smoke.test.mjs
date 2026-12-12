@@ -1004,3 +1004,20 @@ test('footer links point to the GitHub repo and GreasyFork page', () => {
   assert.ok(gf, 'GreasyFork link exists');
   assert.match(gf.getAttribute('href'), /greasyfork\.org\/.*607419/);
 });
+
+test('pasting a GitHub search URL parses it into the panel', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  const ev = new window.Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(ev, 'clipboardData', {
+    value: { getData: (t) => (t === 'text' ? 'https://github.com/search?q=cats%20stars:%3E10&type=issues&s=updated' : '') },
+  });
+  kw.dispatchEvent(ev);
+  assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), 'issues', 'type parsed from URL');
+  assert.equal(shadow.querySelector('.ghsa-kw-input').value, 'cats', 'keyword parsed from URL');
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>10/);
+  assert.match(shadow.querySelector('.ghsa-restored').textContent, /已从链接解析/);
+});

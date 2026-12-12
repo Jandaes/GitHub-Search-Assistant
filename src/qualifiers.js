@@ -739,6 +739,33 @@ export const SEARCH_TYPES = [
   },
 ];
 
+// Map GitHub `?type=` values (and common aliases) to internal type ids.
+export const TYPE_PARAM_MAP = {
+  repositories: 'repositories',
+  Repositories: 'repositories',
+  code: 'code',
+  Code: 'code',
+  issues: 'issues',
+  Issues: 'issues',
+  pullrequests: 'pullrequests',
+  pullRequests: 'pullrequests',
+  discussions: 'discussions',
+  Discussions: 'discussions',
+  users: 'users',
+  Users: 'users',
+  commits: 'commits',
+  Commits: 'commits',
+  topics: 'topics',
+  Topics: 'topics',
+  marketplace: 'marketplace',
+  Marketplace: 'marketplace',
+  wikis: 'wikis',
+  Wikis: 'wikis',
+  RegistryPackages: 'RegistryPackages',
+  registrypackages: 'RegistryPackages',
+  packages: 'RegistryPackages',
+};
+
 export const SEARCH_TYPE_MAP = SEARCH_TYPES.reduce((acc, t) => {
   acc[t.id] = t;
   return acc;
