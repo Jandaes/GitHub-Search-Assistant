@@ -1153,3 +1153,34 @@ test('export includes settings and import applies them', () => {
   assert.ok(shadow.querySelector('.ghsa-launcher').classList.contains('ghsa-user-hidden'), 'launcher hidden applied');
   assert.equal(window.localStorage.getItem('ghsa:theme'), 'dark');
 });
+
+test('pasting a bare query string parses it and infers the type', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  const ev = new window.Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(ev, 'clipboardData', {
+    value: { getData: (t) => (t === 'text' ? 'is:issue is:open label:bug' : '') },
+  });
+  kw.dispatchEvent(ev);
+  assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), 'issues', 'type inferred');
+  const preview = shadow.querySelector('.ghsa-preview-code').textContent;
+  assert.match(preview, /label:bug/);
+  assert.match(preview, /is:open/);
+  assert.match(shadow.querySelector('.ghsa-restored').textContent, /解析粘贴的查询语句/);
+});
+
+test('history chips show a compact relative time', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats|', type: 'repositories', query: 'cats', sort: '', ts: Date.now() - 7200 * 1000, pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const time = shadow.querySelector('.ghsa-hist-time');
+  assert.ok(time, 'time element exists');
+  assert.equal(time.textContent, '2h');
+});

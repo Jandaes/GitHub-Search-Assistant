@@ -107,6 +107,19 @@ function safeText(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+function timeAgoShort(ts) {
+  const t = typeof ts === 'number' ? ts : 0;
+  if (!t) return '';
+  const mins = Math.floor((Date.now() - t) / 60000);
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return mins + 'm';
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours + 'h';
+  const days = Math.floor(hours / 24);
+  if (days < 30) return days + 'd';
+  return new Date(t).toLocaleDateString();
+}
+
 // ---------------------------------------------------------------------------
 
 export function mountAssistant(options) {
@@ -854,6 +867,13 @@ export function mountAssistant(options) {
   function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
 
   // ---------- body ----------
+  function inferTypeFromQuery(q) {
+    if (/(^|\s)is:(pr|pullrequest)\b/i.test(q)) return 'pullrequests';
+    if (/(^|\s)is:issue\b/i.test(q)) return 'issues';
+    if (/(^|\s)is:discussion\b/i.test(q)) return 'discussions';
+    return null;
+  }
+
   function itemMatches(it, q) {
     if (!q) return true;
     const hay = ((it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '')).toLowerCase();
@@ -971,16 +991,30 @@ export function mountAssistant(options) {
         const cd = e.clipboardData || (window.clipboardData || null);
         const text = cd ? cd.getData('text') : '';
         const parsed = (typeof parseSearchUrl === 'function') ? parseSearchUrl(text) : null;
-        if (!parsed) return;
-        const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
-        e.preventDefault();
-        activeTypeId = typeId;
-        const ns = restoreState(typeDef(), parsed.query || '');
-        states.set(activeTypeId, ns);
-        if (parsed.sort) ns.sort = parsed.sort;
-        setType(activeTypeId);
-        updatePreview();
-        flashNote('已从链接解析搜索条件');
+        if (parsed) {
+          const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
+          e.preventDefault();
+          activeTypeId = typeId;
+          const ns = restoreState(typeDef(), parsed.query || '');
+          states.set(activeTypeId, ns);
+          if (parsed.sort) ns.sort = parsed.sort;
+          setType(activeTypeId);
+          updatePreview();
+          flashNote('已从链接解析搜索条件');
+          return;
+        }
+        // Pasted a bare query string such as "is:issue is:open label:bug".
+        const qualifierTokens = text.match(/(^|\s)-?[A-Za-z][A-Za-z-]*:\S+/g) || [];
+        if (qualifierTokens.length >= 2) {
+          e.preventDefault();
+          const inferred = inferTypeFromQuery(text);
+          if (inferred) activeTypeId = inferred;
+          const ns = restoreState(typeDef(), text);
+          states.set(activeTypeId, ns);
+          setType(activeTypeId);
+          updatePreview();
+          flashNote('已解析粘贴的查询语句');
+        }
       } catch (err) { /* ignore */ }
     });
     rowEl.appendChild(input);
@@ -1816,6 +1850,7 @@ export function mountAssistant(options) {
         const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
         chip.appendChild(svg(td ? td.icon : 'search'));
         chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
+        if (item.ts) chip.appendChild(h('span', { class: 'ghsa-hist-time', text: timeAgoShort(item.ts) }));
         chip.appendChild(h('button', {
           class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
           onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },

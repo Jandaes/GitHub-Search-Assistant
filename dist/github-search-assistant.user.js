@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.22.0
+// @version      1.23.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.22.0";
+const APP_VERSION = "1.23.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -531,6 +531,8 @@ select.ghsa-connector { appearance: none; }
 .ghsa-hist-chip.pinned { border-color: var(--accent); color: var(--accent); }
 .ghsa-hist-chip > svg { width: 13px; height: 13px; flex: 0 0 auto; }
 .ghsa-hist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghsa-hist-time { flex: 0 0 auto; font-size: 9.5px; color: var(--fg-faint); }
+
 .ghsa-hist-star, .ghsa-hist-del {
   border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1;
   padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);
@@ -2699,6 +2701,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.23.0',
+    date: '2026-12-13',
+    highlights: [
+      '粘贴查询语句自动解析：把 `is:issue is:open label:bug` 之类查询粘到关键词框，自动拆成各字段，并根据 is:pr/is:issue/is:discussion 推断搜索类型。',
+      '历史 chip 显示紧凑相对时间（刚刚 / 5m / 2h / 3d），一眼看出搜索新旧。',
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-12-12',
     highlights: [
@@ -3036,6 +3046,19 @@ function svg(name) {
 }
 function safeText(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function timeAgoShort(ts) {
+  const t = typeof ts === 'number' ? ts : 0;
+  if (!t) return '';
+  const mins = Math.floor((Date.now() - t) / 60000);
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return mins + 'm';
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours + 'h';
+  const days = Math.floor(hours / 24);
+  if (days < 30) return days + 'd';
+  return new Date(t).toLocaleDateString();
 }
 
 // ---------------------------------------------------------------------------
@@ -3785,6 +3808,13 @@ function mountAssistant(options) {
   function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
 
   // ---------- body ----------
+  function inferTypeFromQuery(q) {
+    if (/(^|\s)is:(pr|pullrequest)\b/i.test(q)) return 'pullrequests';
+    if (/(^|\s)is:issue\b/i.test(q)) return 'issues';
+    if (/(^|\s)is:discussion\b/i.test(q)) return 'discussions';
+    return null;
+  }
+
   function itemMatches(it, q) {
     if (!q) return true;
     const hay = ((it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '')).toLowerCase();
@@ -3902,16 +3932,30 @@ function mountAssistant(options) {
         const cd = e.clipboardData || (window.clipboardData || null);
         const text = cd ? cd.getData('text') : '';
         const parsed = (typeof parseSearchUrl === 'function') ? parseSearchUrl(text) : null;
-        if (!parsed) return;
-        const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
-        e.preventDefault();
-        activeTypeId = typeId;
-        const ns = restoreState(typeDef(), parsed.query || '');
-        states.set(activeTypeId, ns);
-        if (parsed.sort) ns.sort = parsed.sort;
-        setType(activeTypeId);
-        updatePreview();
-        flashNote('已从链接解析搜索条件');
+        if (parsed) {
+          const typeId = TYPE_PARAM_MAP[parsed.typeParam] || 'repositories';
+          e.preventDefault();
+          activeTypeId = typeId;
+          const ns = restoreState(typeDef(), parsed.query || '');
+          states.set(activeTypeId, ns);
+          if (parsed.sort) ns.sort = parsed.sort;
+          setType(activeTypeId);
+          updatePreview();
+          flashNote('已从链接解析搜索条件');
+          return;
+        }
+        // Pasted a bare query string such as "is:issue is:open label:bug".
+        const qualifierTokens = text.match(/(^|\s)-?[A-Za-z][A-Za-z-]*:\S+/g) || [];
+        if (qualifierTokens.length >= 2) {
+          e.preventDefault();
+          const inferred = inferTypeFromQuery(text);
+          if (inferred) activeTypeId = inferred;
+          const ns = restoreState(typeDef(), text);
+          states.set(activeTypeId, ns);
+          setType(activeTypeId);
+          updatePreview();
+          flashNote('已解析粘贴的查询语句');
+        }
       } catch (err) { /* ignore */ }
     });
     rowEl.appendChild(input);
@@ -4747,6 +4791,7 @@ function mountAssistant(options) {
         const chip = h('div', { class: 'ghsa-hist-chip' + (item.pinned ? ' pinned' : ''), role: 'button', tabindex: '0', title: item.query || item.type });
         chip.appendChild(svg(td ? td.icon : 'search'));
         chip.appendChild(h('span', { class: 'ghsa-hist-label', text: label }));
+        if (item.ts) chip.appendChild(h('span', { class: 'ghsa-hist-time', text: timeAgoShort(item.ts) }));
         chip.appendChild(h('button', {
           class: 'ghsa-hist-star', type: 'button', title: item.pinned ? '取消收藏' : '收藏',
           onclick: (e) => { e.stopPropagation(); if (histStore) { histStore.togglePin(item.key); renderHistory(); } },

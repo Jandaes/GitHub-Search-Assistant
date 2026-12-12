@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.23.0',
+    date: '2026-12-13',
+    highlights: [
+      '粘贴查询语句自动解析：把 `is:issue is:open label:bug` 之类查询粘到关键词框，自动拆成各字段，并根据 is:pr/is:issue/is:discussion 推断搜索类型。',
+      '历史 chip 显示紧凑相对时间（刚刚 / 5m / 2h / 3d），一眼看出搜索新旧。',
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-12-12',
     highlights: [
