@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.15.0',
+    date: '2026-12-12',
+    highlights: [
+      '按页面路径自动选类型：在仓库的 Issues / Pull requests / Discussions / Commits 页面打开面板时，自动切到对应搜索类型。',
+      '记住每种类型的排序：你为某类型选择的排序会保存，下次打开该类型自动沿用。',
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-12',
     highlights: [

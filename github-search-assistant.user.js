@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.14.0
+// @version      1.15.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.14.0";
+const APP_VERSION = "1.15.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2601,6 +2601,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.15.0',
+    date: '2026-12-12',
+    highlights: [
+      '按页面路径自动选类型：在仓库的 Issues / Pull requests / Discussions / Commits 页面打开面板时，自动切到对应搜索类型。',
+      '记住每种类型的排序：你为某类型选择的排序会保存，下次打开该类型自动沿用。',
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-12',
     highlights: [
@@ -2955,7 +2963,16 @@ function mountAssistant(options) {
 
   function typeDef() { return SEARCH_TYPE_MAP[activeTypeId]; }
   function state() {
-    if (!states.has(activeTypeId)) states.set(activeTypeId, createState());
+    if (!states.has(activeTypeId)) {
+      const st = createState();
+      try {
+        const saved = window.localStorage.getItem('ghsa:sort:' + activeTypeId);
+        const t = SEARCH_TYPE_MAP[activeTypeId];
+        const valid = saved !== null && t && t.sort && t.sort.options && t.sort.options.some((o) => o.value === saved);
+        if (valid) st.sort = saved;
+      } catch (e) { /* ignore */ }
+      states.set(activeTypeId, st);
+    }
     return states.get(activeTypeId);
   }
 
@@ -3606,7 +3623,12 @@ function mountAssistant(options) {
       if (st.sort === o.value) opt.selected = true;
       sel.appendChild(opt);
     });
-    sel.addEventListener('change', () => { st.sort = sel.value; markManualOff(st); updatePreview(); });
+    sel.addEventListener('change', () => {
+      st.sort = sel.value;
+      markManualOff(st);
+      updatePreview();
+      try { window.localStorage.setItem('ghsa:sort:' + activeTypeId, st.sort); } catch (e) { /* ignore */ }
+    });
     return h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
   }
 
@@ -4644,6 +4666,14 @@ function mountAssistant(options) {
       const out = {};
       const t = u.searchParams.get('type');
       if (t && TYPE_PARAM_MAP[t]) out.type = TYPE_PARAM_MAP[t];
+      // Infer the search type from the current page path when no explicit type is set.
+      if (!out.type) {
+        const p = u.pathname;
+        if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
+        else if (/^\/[^/]+\/[^/]+\/pulls?(\/|$)/.test(p)) out.type = 'pullrequests';
+        else if (/^\/[^/]+\/[^/]+\/discussions(\/|$)/.test(p)) out.type = 'discussions';
+        else if (/^\/[^/]+\/[^/]+\/commits(\/|$)/.test(p)) out.type = 'commits';
+      }
       if (u.pathname === '/search') {
         const q = u.searchParams.get('q');
         if (q) out.query = q;

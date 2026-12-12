@@ -109,6 +109,14 @@
       const out = {};
       const t = u.searchParams.get('type');
       if (t && TYPE_PARAM_MAP[t]) out.type = TYPE_PARAM_MAP[t];
+      // Infer the search type from the current page path when no explicit type is set.
+      if (!out.type) {
+        const p = u.pathname;
+        if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
+        else if (/^\/[^/]+\/[^/]+\/pulls?(\/|$)/.test(p)) out.type = 'pullrequests';
+        else if (/^\/[^/]+\/[^/]+\/discussions(\/|$)/.test(p)) out.type = 'discussions';
+        else if (/^\/[^/]+\/[^/]+\/commits(\/|$)/.test(p)) out.type = 'commits';
+      }
       if (u.pathname === '/search') {
         const q = u.searchParams.get('q');
         if (q) out.query = q;

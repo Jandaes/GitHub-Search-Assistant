@@ -934,3 +934,25 @@ test('unclosed quote in the raw query shows a hint', () => {
   assert.equal(bar.style.display, 'block');
   assert.match(bar.textContent, /引号未闭合/);
 });
+
+test('infers the search type from the current page path', () => {
+  const dom = makeDom('https://github.com/acme/widgets/issues');
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), 'issues', 'issues page -> issues type');
+});
+
+test('remembers the sort choice per search type', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:sort:repositories', 'stars');
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const sel = shadow.querySelector('.ghsa-sort-row select');
+  assert.ok(sel, 'sort select rendered');
+  assert.equal(sel.value, 'stars', 'restored saved sort');
+  sel.value = 'forks';
+  sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(window.localStorage.getItem('ghsa:sort:repositories'), 'forks', 'persisted new sort');
+});

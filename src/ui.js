@@ -184,7 +184,16 @@ export function mountAssistant(options) {
 
   function typeDef() { return SEARCH_TYPE_MAP[activeTypeId]; }
   function state() {
-    if (!states.has(activeTypeId)) states.set(activeTypeId, createState());
+    if (!states.has(activeTypeId)) {
+      const st = createState();
+      try {
+        const saved = window.localStorage.getItem('ghsa:sort:' + activeTypeId);
+        const t = SEARCH_TYPE_MAP[activeTypeId];
+        const valid = saved !== null && t && t.sort && t.sort.options && t.sort.options.some((o) => o.value === saved);
+        if (valid) st.sort = saved;
+      } catch (e) { /* ignore */ }
+      states.set(activeTypeId, st);
+    }
     return states.get(activeTypeId);
   }
 
@@ -835,7 +844,12 @@ export function mountAssistant(options) {
       if (st.sort === o.value) opt.selected = true;
       sel.appendChild(opt);
     });
-    sel.addEventListener('change', () => { st.sort = sel.value; markManualOff(st); updatePreview(); });
+    sel.addEventListener('change', () => {
+      st.sort = sel.value;
+      markManualOff(st);
+      updatePreview();
+      try { window.localStorage.setItem('ghsa:sort:' + activeTypeId, st.sort); } catch (e) { /* ignore */ }
+    });
     return h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
   }
 
