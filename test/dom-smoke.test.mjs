@@ -906,3 +906,31 @@ test('each rule group shows an active count and can be cleared independently', (
   assert.doesNotMatch(shadow.querySelector('.ghsa-preview-code').textContent, /stars:/, 'stars cleared');
   assert.equal(groupByTitle('数据指标').querySelector('.ghsa-group-count'), null, 'badge hidden after clear');
 });
+
+test('tab list supports Home/End keyboard navigation', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const tabs = [...shadow.querySelectorAll('.ghsa-tab')];
+  const bar = shadow.querySelector('.ghsa-tabs');
+  bar.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), tabs[tabs.length - 1].getAttribute('data-type'));
+  bar.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), tabs[0].getAttribute('data-type'));
+});
+
+test('unclosed quote in the raw query shows a hint', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const rawToggle = [...shadow.querySelectorAll('.ghsa-toggle-raw')].find((b) => b.textContent === '手改');
+  rawToggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const raw = shadow.querySelector('.ghsa-raw');
+  raw.value = '"machine learning';
+  raw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const bar = shadow.querySelector('.ghsa-conflict');
+  assert.equal(bar.style.display, 'block');
+  assert.match(bar.textContent, /引号未闭合/);
+});

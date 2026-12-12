@@ -537,12 +537,18 @@ export function mountAssistant(options) {
       bar.appendChild(btn);
     });
     bar.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+      if (keys.indexOf(e.key) === -1) return;
       const tabs = Array.prototype.slice.call(bar.querySelectorAll('.ghsa-tab'));
-      const idx = tabs.indexOf(shadow.activeElement);
+      let idx = tabs.indexOf(shadow.activeElement);
+      if (idx < 0) idx = tabs.findIndex((b) => b.getAttribute('data-type') === activeTypeId);
       if (idx < 0) return;
       e.preventDefault();
-      const next = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+      let next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
       tabs[next].focus();
       setType(tabs[next].getAttribute('data-type'));
     });
@@ -595,7 +601,10 @@ export function mountAssistant(options) {
     }
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
-      const warnings = (typeof findQueryWarnings === 'function') ? findQueryWarnings(getQuery()) : [];
+      const queryText = getQuery();
+      const warnings = []
+        .concat((typeof findQueryWarnings === 'function') ? findQueryWarnings(queryText) : [])
+        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : []);
       const all = conflicts.map((t) => ({ error: true, text: t }))
         .concat(warnings.map((t) => ({ error: false, text: t })));
       conflictEl.style.display = all.length ? 'block' : 'none';

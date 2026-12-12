@@ -40,3 +40,13 @@ export function findQueryWarnings(query) {
   if (quals >= 20) out.push(`条件较多（约 ${quals} 个），建议精简，避免结果为空。`);
   return out;
 }
+
+/** Detect obviously malformed search syntax (e.g. an unclosed quote). */
+export function findSyntaxWarnings(query) {
+  const out = [];
+  const s = String(query || '');
+  if (!s.trim()) return out;
+  const quotes = (s.match(/"/g) || []).length;
+  if (quotes % 2 !== 0) out.push('引号未闭合，GitHub 可能忽略该片段或报错。');
+  return out;
+}

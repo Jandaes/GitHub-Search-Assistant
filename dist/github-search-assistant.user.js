@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.13.0
+// @version      1.14.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -26,7 +26,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.13.0";
+const APP_VERSION = "1.14.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2470,6 +2470,16 @@ function findQueryWarnings(query) {
   return out;
 }
 
+/** Detect obviously malformed search syntax (e.g. an unclosed quote). */
+function findSyntaxWarnings(query) {
+  const out = [];
+  const s = String(query || '');
+  if (!s.trim()) return out;
+  const quotes = (s.match(/"/g) || []).length;
+  if (quotes % 2 !== 0) out.push('引号未闭合，GitHub 可能忽略该片段或报错。');
+  return out;
+}
+
 // ================= src/highlight.js =================
 // ===== highlight.js =====
 // Tokenize a GitHub search query into safe HTML for syntax highlighting.
@@ -2590,6 +2600,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.14.0',
+    date: '2026-12-12',
+    highlights: [
+      '搜索类型标签支持 Home / End 键快速跳到第一个 / 最后一个类型（配合左右方向键）。',
+      '新增未闭合引号提示：查询里有多余的引号时给出提示，避免被 GitHub 忽略或报错。',
+    ],
+  },
   {
     version: '1.13.0',
     date: '2026-12-12',
@@ -3290,12 +3308,18 @@ function mountAssistant(options) {
       bar.appendChild(btn);
     });
     bar.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+      if (keys.indexOf(e.key) === -1) return;
       const tabs = Array.prototype.slice.call(bar.querySelectorAll('.ghsa-tab'));
-      const idx = tabs.indexOf(shadow.activeElement);
+      let idx = tabs.indexOf(shadow.activeElement);
+      if (idx < 0) idx = tabs.findIndex((b) => b.getAttribute('data-type') === activeTypeId);
       if (idx < 0) return;
       e.preventDefault();
-      const next = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+      let next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
       tabs[next].focus();
       setType(tabs[next].getAttribute('data-type'));
     });
@@ -3348,7 +3372,10 @@ function mountAssistant(options) {
     }
     if (conflictEl) {
       const conflicts = (typeof findConflicts === 'function') ? findConflicts(typeDef(), st) : [];
-      const warnings = (typeof findQueryWarnings === 'function') ? findQueryWarnings(getQuery()) : [];
+      const queryText = getQuery();
+      const warnings = []
+        .concat((typeof findQueryWarnings === 'function') ? findQueryWarnings(queryText) : [])
+        .concat((typeof findSyntaxWarnings === 'function') ? findSyntaxWarnings(queryText) : []);
       const all = conflicts.map((t) => ({ error: true, text: t }))
         .concat(warnings.map((t) => ({ error: false, text: t })));
       conflictEl.style.display = all.length ? 'block' : 'none';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findConflicts, findQueryWarnings } from '../src/validate.js';
+import { findConflicts, findQueryWarnings, findSyntaxWarnings } from '../src/validate.js';
 import { SEARCH_TYPE_MAP } from '../src/qualifiers.js';
 import { createState } from '../src/query-builder.js';
 
@@ -43,4 +43,13 @@ test('findQueryWarnings flags long queries and many qualifiers', () => {
   assert.match(findQueryWarnings('a'.repeat(300))[0], /较长/);
   const many = Array.from({ length: 22 }, (_, i) => 'topic:t' + i).join(' ');
   assert.ok(findQueryWarnings(many).some((t) => /条件较多/.test(t)));
+});
+
+
+test('findSyntaxWarnings flags an unclosed quote', () => {
+  assert.deepEqual(findSyntaxWarnings('repo:a stars:>1'), []);
+  assert.equal(findSyntaxWarnings('"machine learning').length, 1);
+  assert.match(findSyntaxWarnings('"machine learning')[0], /引号未闭合/);
+  assert.deepEqual(findSyntaxWarnings('"machine learning"'), []);
+  assert.deepEqual(findSyntaxWarnings(''), []);
 });

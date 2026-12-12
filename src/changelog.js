@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.14.0',
+    date: '2026-12-12',
+    highlights: [
+      '搜索类型标签支持 Home / End 键快速跳到第一个 / 最后一个类型（配合左右方向键）。',
+      '新增未闭合引号提示：查询里有多余的引号时给出提示，避免被 GitHub 忽略或报错。',
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-12',
     highlights: [
