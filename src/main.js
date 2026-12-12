@@ -134,6 +134,14 @@
 
   function onKeydown(e) {
     if (e.defaultPrevented) return;
+    // Global: Ctrl/⌘ + Shift + K opens the assistant anywhere on GitHub.
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (assistant && assistant.isOpen()) return;
+      openAssistant();
+      return;
+    }
     if (e.key !== '/') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Events from inside our Shadow DOM are retargeted to the host element, so

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.23.0
+// @version      1.24.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.23.0";
+const APP_VERSION = "1.24.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2701,6 +2701,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.24.0',
+    date: '2026-12-13',
+    highlights: [
+      '新增全局快捷键 Ctrl/⌘ + Shift + K：在 GitHub 任意页面直接打开搜索面板。',
+      '规则分组支持「展开全部 / 收起全部」，长表单可一键铺开或收起。',
+    ],
+  },
+  {
     version: '1.23.0',
     date: '2026-12-13',
     highlights: [
@@ -3518,10 +3526,14 @@ function mountAssistant(options) {
       onlyActiveBtn.setAttribute('aria-pressed', onlyActive ? 'true' : 'false');
       renderBody();
     });
+    const expandAllBtn = h('button', { class: 'ghsa-filter-toggle', type: 'button', text: '展开全部', title: '展开全部规则分组', onclick: () => setAllGroups(true) });
+    const collapseAllBtn = h('button', { class: 'ghsa-filter-toggle', type: 'button', text: '收起全部', title: '收起全部规则分组', onclick: () => setAllGroups(false) });
     filterEl = h('div', { class: 'ghsa-field-filter', style: 'display:none' }, [
       svg('search'),
       fieldSearchInput,
       onlyActiveBtn,
+      expandAllBtn,
+      collapseAllBtn,
       h('button', {
         class: 'ghsa-field-clear', type: 'button', title: '清除筛选', text: '×',
         onclick: () => { fieldSearchInput.value = ''; fieldFilter = ''; renderBody(); fieldSearchInput.focus(); },
@@ -4176,6 +4188,15 @@ function mountAssistant(options) {
     return line;
   }
 
+  function setAllGroups(open) {
+    const t = typeDef();
+    if (!t || !t.groups) return;
+    const st = state();
+    if (!st._open) st._open = {};
+    t.groups.forEach((g) => { st._open[g.id] = open; });
+    renderBody();
+  }
+
   function clearGroup(st, items) {
     (items || []).forEach((it) => {
       delete st.quals[it.key];
@@ -4543,6 +4564,7 @@ function mountAssistant(options) {
       { keys: '/', text: '打开面板（GitHub 搜索框聚焦时）' },
       { keys: 'Esc', text: '关闭面板或弹窗' },
       { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果' },
+      { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },
       { keys: 'Tab / Shift+Tab', text: '在面板内移动焦点' },
@@ -5140,6 +5162,14 @@ function mountAssistant(options) {
 
   function onKeydown(e) {
     if (e.defaultPrevented) return;
+    // Global: Ctrl/⌘ + Shift + K opens the assistant anywhere on GitHub.
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (assistant && assistant.isOpen()) return;
+      openAssistant();
+      return;
+    }
     if (e.key !== '/') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Events from inside our Shadow DOM are retargeted to the host element, so

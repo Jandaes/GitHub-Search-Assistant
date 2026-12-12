@@ -577,10 +577,14 @@ export function mountAssistant(options) {
       onlyActiveBtn.setAttribute('aria-pressed', onlyActive ? 'true' : 'false');
       renderBody();
     });
+    const expandAllBtn = h('button', { class: 'ghsa-filter-toggle', type: 'button', text: '展开全部', title: '展开全部规则分组', onclick: () => setAllGroups(true) });
+    const collapseAllBtn = h('button', { class: 'ghsa-filter-toggle', type: 'button', text: '收起全部', title: '收起全部规则分组', onclick: () => setAllGroups(false) });
     filterEl = h('div', { class: 'ghsa-field-filter', style: 'display:none' }, [
       svg('search'),
       fieldSearchInput,
       onlyActiveBtn,
+      expandAllBtn,
+      collapseAllBtn,
       h('button', {
         class: 'ghsa-field-clear', type: 'button', title: '清除筛选', text: '×',
         onclick: () => { fieldSearchInput.value = ''; fieldFilter = ''; renderBody(); fieldSearchInput.focus(); },
@@ -1235,6 +1239,15 @@ export function mountAssistant(options) {
     return line;
   }
 
+  function setAllGroups(open) {
+    const t = typeDef();
+    if (!t || !t.groups) return;
+    const st = state();
+    if (!st._open) st._open = {};
+    t.groups.forEach((g) => { st._open[g.id] = open; });
+    renderBody();
+  }
+
   function clearGroup(st, items) {
     (items || []).forEach((it) => {
       delete st.quals[it.key];
@@ -1602,6 +1615,7 @@ export function mountAssistant(options) {
       { keys: '/', text: '打开面板（GitHub 搜索框聚焦时）' },
       { keys: 'Esc', text: '关闭面板或弹窗' },
       { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果' },
+      { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },
       { keys: 'Tab / Shift+Tab', text: '在面板内移动焦点' },

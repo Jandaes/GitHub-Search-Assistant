@@ -1184,3 +1184,27 @@ test('history chips show a compact relative time', () => {
   assert.ok(time, 'time element exists');
   assert.equal(time.textContent, '2h');
 });
+
+test('Ctrl/Shift+K opens the assistant globally', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  assert.equal(window.__GHSA__.isOpen(), false);
+  window.document.dispatchEvent(new window.KeyboardEvent('keydown', {
+    key: 'k', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true,
+  }));
+  assert.equal(window.__GHSA__.isOpen(), true, 'panel opened by shortcut');
+});
+
+test('expand-all and collapse-all toggle every rule group', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const btn = (text) => [...shadow.querySelectorAll('.ghsa-filter-toggle')].find((b) => b.textContent === text);
+  btn('展开全部').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const total = shadow.querySelectorAll('.ghsa-group').length;
+  assert.equal(shadow.querySelectorAll('.ghsa-group.open').length, total, 'all groups expanded');
+  btn('收起全部').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelectorAll('.ghsa-group.open').length, 0, 'all groups collapsed');
+});

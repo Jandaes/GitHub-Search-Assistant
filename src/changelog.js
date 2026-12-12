@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.24.0',
+    date: '2026-12-13',
+    highlights: [
+      '新增全局快捷键 Ctrl/⌘ + Shift + K：在 GitHub 任意页面直接打开搜索面板。',
+      '规则分组支持「展开全部 / 收起全部」，长表单可一键铺开或收起。',
+    ],
+  },
+  {
     version: '1.23.0',
     date: '2026-12-13',
     highlights: [
