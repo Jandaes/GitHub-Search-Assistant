@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.36.0',
+    date: '2026-12-14',
+    highlights: [
+      'PR 审查结论补上官方取值 review:none（无审查），可与 approved / changes_requested / required 一起选择。',
+    ],
+  },
+  {
     version: '1.35.0',
     date: '2026-12-14',
     highlights: [

@@ -122,3 +122,9 @@ test('pull requests: user/team review-requested qualifiers', () => {
   assert.equal(buildItemTerm(item('pullrequests', 'teamReviewRequested'), 'core', {}, true), 'team-review-requested:core');
   same(rt('pullrequests', 'is:pr user-review-requested:@me team-review-requested:core'), 'is:pr user-review-requested:@me team-review-requested:core');
 });
+
+test('pull requests: review:none is available', () => {
+  const it = item('pullrequests', 'review');
+  assert.ok(it.options.some((o) => o.value === 'none'));
+  assert.equal(buildItemTerm(it, 'none', {}, true), 'review:none');
+});

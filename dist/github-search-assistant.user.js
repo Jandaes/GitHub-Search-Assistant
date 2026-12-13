@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.35.0
+// @version      1.36.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.35.0";
+const APP_VERSION = "1.36.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -868,6 +868,7 @@ function issueGroups() {
             { value: 'approved', label: '通过 approved' },
             { value: 'changes_requested', label: '请求修改' },
             { value: 'required', label: '需要审查' },
+            { value: 'none', label: '无审查 none' },
           ],
         },
         { key: 'reviewedBy', label: '审查人 reviewed-by:', kind: 'text', qualifier: 'reviewed-by', placeholder: '用户名或 @me' },
@@ -2796,6 +2797,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.36.0',
+    date: '2026-12-14',
+    highlights: [
+      'PR 审查结论补上官方取值 review:none（无审查），可与 approved / changes_requested / required 一起选择。',
+    ],
+  },
   {
     version: '1.35.0',
     date: '2026-12-14',

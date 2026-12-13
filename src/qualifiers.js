@@ -196,6 +196,7 @@ function issueGroups() {
             { value: 'approved', label: '通过 approved' },
             { value: 'changes_requested', label: '请求修改' },
             { value: 'required', label: '需要审查' },
+            { value: 'none', label: '无审查 none' },
           ],
         },
         { key: 'reviewedBy', label: '审查人 reviewed-by:', kind: 'text', qualifier: 'reviewed-by', placeholder: '用户名或 @me' },
