@@ -361,6 +361,11 @@ select.ghsa-connector { appearance: none; }
 .ghsa-sort-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ghsa-sort-row label { font-size: 12px; color: var(--fg-muted); }
 .ghsa-sort-row .ghsa-select { min-width: 150px; }
+.ghsa-sort-order {
+  font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-sort-order:hover { border-color: var(--accent); color: var(--accent); }
 
 /* floating launcher */
 .ghsa-launcher {

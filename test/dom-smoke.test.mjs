@@ -1294,3 +1294,21 @@ test('inputs carry mobile keyboard hints', () => {
   assert.equal(kw.getAttribute('enterkeyhint'), 'search');
   assert.equal(kw.getAttribute('autocapitalize'), 'off');
 });
+
+test('sort direction can be toggled asc/desc', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const sel = shadow.querySelector('.ghsa-sort-row select');
+  sel.value = 'stars';
+  sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const orderBtn = shadow.querySelector('.ghsa-sort-order');
+  assert.ok(orderBtn, 'order toggle appears for sortable option');
+  assert.match(orderBtn.textContent, /降序/);
+  assert.match(window.__GHSA__.getSearchUrl(), /o=desc/);
+  orderBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-sort-order').textContent, /升序/);
+  assert.match(window.__GHSA__.getSearchUrl(), /s=stars&o=asc/);
+  assert.equal(window.localStorage.getItem('ghsa:sortOrder:repositories'), 'asc');
+});

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.27.0
+// @version      1.28.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.27.0";
+const APP_VERSION = "1.28.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -394,6 +394,11 @@ select.ghsa-connector { appearance: none; }
 .ghsa-sort-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ghsa-sort-row label { font-size: 12px; color: var(--fg-muted); }
 .ghsa-sort-row .ghsa-select { min-width: 150px; }
+.ghsa-sort-order {
+  font-family: var(--sans); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-sort-order:hover { border-color: var(--accent); color: var(--accent); }
 
 /* floating launcher */
 .ghsa-launcher {
@@ -1616,7 +1621,7 @@ function buildQuery(typeDef, state) {
 }
 
 /** Build the final GitHub search URL. */
-function buildSearchUrl(typeDef, query, sortValue) {
+function buildSearchUrl(typeDef, query, sortValue, sortOrder) {
   if (!typeDef) return 'https://github.com/search';
   const isGist = (typeDef.baseUrl || '').indexOf('gist.github.com') !== -1;
   const base = typeDef.baseUrl || 'https://github.com/search';
@@ -1632,7 +1637,7 @@ function buildSearchUrl(typeDef, query, sortValue) {
     if (opt && opt.value) {
       const p = typeDef.sort.param || 's';
       url += `&${p}=${encodeURIComponent(opt.value)}`;
-      const order = opt.order;
+      const order = (sortOrder === 'asc' || sortOrder === 'desc') ? sortOrder : opt.order;
       if (order) {
         const op = typeDef.sort.orderParam || 'o';
         url += `&${op}=${encodeURIComponent(order)}`;
@@ -2751,6 +2756,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.28.0',
+    date: '2026-12-13',
+    highlights: [
+      '排序支持升序/降序切换：排序选项旁新增「↓ 降序 / ↑ 升序」，按类型记住；URL 正确带上 o=desc / o=asc，也能从结果页 URL 读回。',
+    ],
+  },
+  {
     version: '1.27.0',
     date: '2026-12-13',
     highlights: [
@@ -3259,6 +3271,8 @@ function mountAssistant(options) {
           const map = JSON.parse(groupsRaw);
           if (map && typeof map === 'object' && !Array.isArray(map)) st._open = map;
         }
+        const savedOrder = window.localStorage.getItem('ghsa:sortOrder:' + activeTypeId);
+        if (savedOrder === 'asc' || savedOrder === 'desc') st.sortOrder = savedOrder;
       } catch (e) { /* ignore */ }
       states.set(activeTypeId, st);
     }
@@ -3918,7 +3932,7 @@ function mountAssistant(options) {
     }
   }
   function copyQuery(btn) { copyText(getQuery(), btn); }
-  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
+  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder), btn); }
 
   // ---------- body ----------
   function inferTypeFromQuery(q) {
@@ -3989,10 +4003,25 @@ function mountAssistant(options) {
     sel.addEventListener('change', () => {
       st.sort = sel.value;
       markManualOff(st);
-      updatePreview();
       try { window.localStorage.setItem('ghsa:sort:' + activeTypeId, st.sort); } catch (e) { /* ignore */ }
+      renderBody();
+      updatePreview();
     });
-    return h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
+    const row = h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
+    const current = t.sort.options.find((o) => o.value === st.sort);
+    if (current && current.order) {
+      const orderBtn = h('button', {
+        class: 'ghsa-sort-order', type: 'button', title: '切换升序 / 降序',
+      }, [st.sortOrder === 'asc' ? '↑ 升序' : '↓ 降序']);
+      orderBtn.addEventListener('click', () => {
+        st.sortOrder = st.sortOrder === 'asc' ? 'desc' : 'asc';
+        try { window.localStorage.setItem('ghsa:sortOrder:' + activeTypeId, st.sortOrder); } catch (e) { /* ignore */ }
+        renderBody();
+        updatePreview();
+      });
+      row.appendChild(orderBtn);
+    }
+    return row;
   }
 
   function renderKeywords(st, t) {
@@ -4590,7 +4619,7 @@ function mountAssistant(options) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
     try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
-    const url = buildSearchUrl(typeDef(), q, state().sort);
+    const url = buildSearchUrl(typeDef(), q, state().sort, state().sortOrder);
     if (newTab) {
       try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
       return;
@@ -4628,6 +4657,7 @@ function mountAssistant(options) {
     }
     const st = state();
     if (opts.sort) st.sort = String(opts.sort);
+    if (opts.sortOrder) st.sortOrder = String(opts.sortOrder);
     if (opts.scope) applyScope(opts.scope, typeDef());
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
@@ -5133,6 +5163,7 @@ function mountAssistant(options) {
       return (t && t.sort && t.sort.param) ? t.sort.param : 's';
     },
     getQuery,
+    getSearchUrl: () => buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder),
     showChangelog: (entries, title) => openChangelog(entries, title),
     importConfigText,
     exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings()), null, 2),
@@ -5248,6 +5279,8 @@ function mountAssistant(options) {
           ? window.__GHSA__.sortParamFor(out.type || 'repositories') : 's';
         const sv = u.searchParams.get(sortParam);
         if (sv) out.sort = sv;
+        const ov = u.searchParams.get('o');
+        if (ov === 'asc' || ov === 'desc') out.sortOrder = ov;
       }
       return out;
     } catch (e) { return {}; }

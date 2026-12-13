@@ -100,6 +100,8 @@
           ? window.__GHSA__.sortParamFor(out.type || 'repositories') : 's';
         const sv = u.searchParams.get(sortParam);
         if (sv) out.sort = sv;
+        const ov = u.searchParams.get('o');
+        if (ov === 'asc' || ov === 'desc') out.sortOrder = ov;
       }
       return out;
     } catch (e) { return {}; }

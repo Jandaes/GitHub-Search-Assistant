@@ -236,6 +236,8 @@ export function mountAssistant(options) {
           const map = JSON.parse(groupsRaw);
           if (map && typeof map === 'object' && !Array.isArray(map)) st._open = map;
         }
+        const savedOrder = window.localStorage.getItem('ghsa:sortOrder:' + activeTypeId);
+        if (savedOrder === 'asc' || savedOrder === 'desc') st.sortOrder = savedOrder;
       } catch (e) { /* ignore */ }
       states.set(activeTypeId, st);
     }
@@ -895,7 +897,7 @@ export function mountAssistant(options) {
     }
   }
   function copyQuery(btn) { copyText(getQuery(), btn); }
-  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort), btn); }
+  function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder), btn); }
 
   // ---------- body ----------
   function inferTypeFromQuery(q) {
@@ -966,10 +968,25 @@ export function mountAssistant(options) {
     sel.addEventListener('change', () => {
       st.sort = sel.value;
       markManualOff(st);
-      updatePreview();
       try { window.localStorage.setItem('ghsa:sort:' + activeTypeId, st.sort); } catch (e) { /* ignore */ }
+      renderBody();
+      updatePreview();
     });
-    return h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
+    const row = h('div', { class: 'ghsa-sort-row' }, [h('label', { text: '排序' }), sel]);
+    const current = t.sort.options.find((o) => o.value === st.sort);
+    if (current && current.order) {
+      const orderBtn = h('button', {
+        class: 'ghsa-sort-order', type: 'button', title: '切换升序 / 降序',
+      }, [st.sortOrder === 'asc' ? '↑ 升序' : '↓ 降序']);
+      orderBtn.addEventListener('click', () => {
+        st.sortOrder = st.sortOrder === 'asc' ? 'desc' : 'asc';
+        try { window.localStorage.setItem('ghsa:sortOrder:' + activeTypeId, st.sortOrder); } catch (e) { /* ignore */ }
+        renderBody();
+        updatePreview();
+      });
+      row.appendChild(orderBtn);
+    }
+    return row;
   }
 
   function renderKeywords(st, t) {
@@ -1567,7 +1584,7 @@ export function mountAssistant(options) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
     try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
-    const url = buildSearchUrl(typeDef(), q, state().sort);
+    const url = buildSearchUrl(typeDef(), q, state().sort, state().sortOrder);
     if (newTab) {
       try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
       return;
@@ -1605,6 +1622,7 @@ export function mountAssistant(options) {
     }
     const st = state();
     if (opts.sort) st.sort = String(opts.sort);
+    if (opts.sortOrder) st.sortOrder = String(opts.sortOrder);
     if (opts.scope) applyScope(opts.scope, typeDef());
     setType(activeTypeId);
     overlayEl.style.display = 'flex';
@@ -2110,6 +2128,7 @@ export function mountAssistant(options) {
       return (t && t.sort && t.sort.param) ? t.sort.param : 's';
     },
     getQuery,
+    getSearchUrl: () => buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder),
     showChangelog: (entries, title) => openChangelog(entries, title),
     importConfigText,
     exportConfigJSON: () => JSON.stringify(buildConfig(histStore ? histStore.list() : [], presetStore ? presetStore.list() : [], currentSettings()), null, 2),

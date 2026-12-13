@@ -177,7 +177,7 @@ export function buildQuery(typeDef, state) {
 }
 
 /** Build the final GitHub search URL. */
-export function buildSearchUrl(typeDef, query, sortValue) {
+export function buildSearchUrl(typeDef, query, sortValue, sortOrder) {
   if (!typeDef) return 'https://github.com/search';
   const isGist = (typeDef.baseUrl || '').indexOf('gist.github.com') !== -1;
   const base = typeDef.baseUrl || 'https://github.com/search';
@@ -193,7 +193,7 @@ export function buildSearchUrl(typeDef, query, sortValue) {
     if (opt && opt.value) {
       const p = typeDef.sort.param || 's';
       url += `&${p}=${encodeURIComponent(opt.value)}`;
-      const order = opt.order;
+      const order = (sortOrder === 'asc' || sortOrder === 'desc') ? sortOrder : opt.order;
       if (order) {
         const op = typeDef.sort.orderParam || 'o';
         url += `&${op}=${encodeURIComponent(order)}`;

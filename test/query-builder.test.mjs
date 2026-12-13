@@ -187,3 +187,15 @@ test('multiOr: single value stays a string, multiple values join with OR', () =>
   assert.equal(buildItemTerm(lang, ['Python', 'Go'], { negated: { language: true } }, false), '-language:Python -language:Go');
   assert.equal(buildItemTerm(lang, [], {}, false), '');
 });
+
+test('buildSearchUrl honors sort order override', () => {
+  const desc = buildSearchUrl(SEARCH_TYPE_MAP.repositories, 'cats', 'stars');
+  assert.match(desc, /s=stars/);
+  assert.match(desc, /o=desc/);
+  const asc = buildSearchUrl(SEARCH_TYPE_MAP.repositories, 'cats', 'stars', 'asc');
+  assert.match(asc, /s=stars/);
+  assert.match(asc, /o=asc/);
+  // no sort value -> no sort params
+  const none = buildSearchUrl(SEARCH_TYPE_MAP.repositories, 'cats', '', 'asc');
+  assert.ok(!/[?&]s=/.test(none));
+});

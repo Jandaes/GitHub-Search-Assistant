@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.28.0',
+    date: '2026-12-13',
+    highlights: [
+      '排序支持升序/降序切换：排序选项旁新增「↓ 降序 / ↑ 升序」，按类型记住；URL 正确带上 o=desc / o=asc，也能从结果页 URL 读回。',
+    ],
+  },
+  {
     version: '1.27.0',
     date: '2026-12-13',
     highlights: [
