@@ -1352,3 +1352,22 @@ test('preset restores saved sort and sort order', () => {
   assert.equal(shadow.querySelector('.ghsa-sort-row select').value, 'stars');
   assert.match(window.__GHSA__.getSearchUrl(), /o=asc/);
 });
+
+test('importing settings applies sort order and group state', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  openViaHeader(window);
+  const res = window.__GHSA__.importConfigText(JSON.stringify({
+    app: 'github-search-assistant',
+    history: [],
+    presets: [],
+    settings: {
+      sortOrders: { repositories: 'asc' },
+      groups: { repositories: { metrics: true } },
+    },
+  }));
+  assert.equal(res.ok, true);
+  assert.equal(window.localStorage.getItem('ghsa:sortOrder:repositories'), 'asc');
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('ghsa:groups:repositories')), { metrics: true });
+});

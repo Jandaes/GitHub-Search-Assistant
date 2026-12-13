@@ -329,6 +329,8 @@ export const SEARCH_TYPES = [
         title: '路径、符号与内容',
         items: [
           { key: 'pathText', label: '路径 path:', kind: 'text', qualifier: 'path', placeholder: '如 src/**/*.js 或 /README\\.md$/', help: '支持 glob 与正则' },
+          { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 *.config.js 或 package.json', help: '匹配文件名，支持通配符' },
+          { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 js / py / md', help: '按文件扩展名过滤' },
           { key: 'symbol', label: '符号 symbol:', kind: 'text', qualifier: 'symbol', placeholder: '函数 / 类名，支持正则' },
           { key: 'content', label: '仅内容 content:', kind: 'text', qualifier: 'content', placeholder: '只匹配文件内容，不含路径' },
         ],

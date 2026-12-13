@@ -106,3 +106,11 @@ test('packages: builds the RegistryPackages search URL', () => {
   assert.match(url, /type=RegistryPackages/);
   assert.match(url, /is%3Apublic/);
 });
+
+test('code: filename:/extension: qualifiers are covered', () => {
+  assert.ok(has('code', 'filename'));
+  assert.ok(has('code', 'extension'));
+  assert.equal(buildItemTerm(item('code', 'filename'), '*.js', {}, true), 'filename:*.js');
+  assert.equal(buildItemTerm(item('code', 'extension'), 'js', {}, true), 'extension:js');
+  same(rt('code', 'foo filename:*.js extension:py repo:a/b'), 'foo filename:*.js extension:py repo:a/b');
+});

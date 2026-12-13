@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.30.0
+// @version      1.31.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.30.0";
+const APP_VERSION = "1.31.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -999,6 +999,8 @@ const SEARCH_TYPES = [
         title: '路径、符号与内容',
         items: [
           { key: 'pathText', label: '路径 path:', kind: 'text', qualifier: 'path', placeholder: '如 src/**/*.js 或 /README\\.md$/', help: '支持 glob 与正则' },
+          { key: 'filename', label: '文件名 filename:', kind: 'text', qualifier: 'filename', placeholder: '如 *.config.js 或 package.json', help: '匹配文件名，支持通配符' },
+          { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 js / py / md', help: '按文件扩展名过滤' },
           { key: 'symbol', label: '符号 symbol:', kind: 'text', qualifier: 'symbol', placeholder: '函数 / 类名，支持正则' },
           { key: 'content', label: '仅内容 content:', kind: 'text', qualifier: 'content', placeholder: '只匹配文件内容，不含路径' },
         ],
@@ -2777,6 +2779,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.31.0',
+    date: '2026-12-13',
+    highlights: [
+      '代码搜索补齐官方限定符 filename:（按文件名，支持通配）与 extension:（按扩展名），并可解析/回填。',
+    ],
+  },
   {
     version: '1.30.0',
     date: '2026-12-13',

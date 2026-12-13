@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.31.0',
+    date: '2026-12-13',
+    highlights: [
+      '代码搜索补齐官方限定符 filename:（按文件名，支持通配）与 extension:（按扩展名），并可解析/回填。',
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2026-12-13',
     highlights: [
