@@ -1034,6 +1034,9 @@ test('shortcuts help dialog opens and closes', () => {
   assert.ok(dlg, 'help dialog opens');
   assert.match(dlg.textContent, /Ctrl\/⌘ \+ Enter/);
   assert.match(dlg.textContent, /拖动图标/);
+  const docs = [...dlg.querySelectorAll('a')].find((a) => /官方覆盖对照/.test(a.textContent));
+  assert.ok(docs, 'coverage doc link in help');
+  assert.match(docs.getAttribute('href'), /blob\/main\/docs\/coverage\.md/);
   const closeBtn = [...dlg.querySelectorAll('button')].find((b) => b.textContent === '我知道了');
   closeBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelector('.ghsa-cl-modal'), null, 'help dialog closed');

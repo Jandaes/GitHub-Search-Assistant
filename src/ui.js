@@ -1735,7 +1735,12 @@ export function mountAssistant(options) {
         h('span', { text: it.text }),
       ]));
     });
+    const docsLink2 = h('a', {
+      class: 'ghsa-version', href: 'https://github.com/Jandaes/GitHub-Search-Assistant/blob/main/docs/coverage.md',
+      target: '_blank', rel: 'noopener noreferrer', text: '官方覆盖对照',
+    });
     const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      docsLink2,
       h('div', { class: 'ghsa-spacer' }),
       h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeHelp }, ['我知道了']),
     ]);

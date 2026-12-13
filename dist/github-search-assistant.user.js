@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.33.0
+// @version      1.34.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.33.0";
+const APP_VERSION = "1.34.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2790,6 +2790,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.34.0',
+    date: '2026-12-13',
+    highlights: [
+      '快捷键帮助弹层底部新增「官方覆盖对照」链接，方便查看每个搜索类型支持的限定符。',
+      '覆盖对照文档同步补充代码 filename/extension 与 PR 团队/个人待审限定符，并新增文档一致性测试防遗漏。',
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-13',
     highlights: [
@@ -4841,7 +4849,12 @@ function mountAssistant(options) {
         h('span', { text: it.text }),
       ]));
     });
+    const docsLink2 = h('a', {
+      class: 'ghsa-version', href: 'https://github.com/Jandaes/GitHub-Search-Assistant/blob/main/docs/coverage.md',
+      target: '_blank', rel: 'noopener noreferrer', text: '官方覆盖对照',
+    });
     const footer = h('div', { class: 'ghsa-cl-footer' }, [
+      docsLink2,
       h('div', { class: 'ghsa-spacer' }),
       h('button', { class: 'ghsa-btn ghsa-btn-primary', onclick: closeHelp }, ['我知道了']),
     ]);

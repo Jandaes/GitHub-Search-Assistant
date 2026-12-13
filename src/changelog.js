@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.34.0',
+    date: '2026-12-13',
+    highlights: [
+      '快捷键帮助弹层底部新增「官方覆盖对照」链接，方便查看每个搜索类型支持的限定符。',
+      '覆盖对照文档同步补充代码 filename/extension 与 PR 团队/个人待审限定符，并新增文档一致性测试防遗漏。',
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-13',
     highlights: [
