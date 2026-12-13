@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.26.0
+// @version      1.27.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.26.0";
+const APP_VERSION = "1.27.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -538,6 +538,12 @@ select.ghsa-connector { appearance: none; }
 .ghsa-hist-chip > svg { width: 13px; height: 13px; flex: 0 0 auto; }
 .ghsa-hist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ghsa-hist-time { flex: 0 0 auto; font-size: 9.5px; color: var(--fg-faint); }
+
+.ghsa-hist-edit {
+  border: 0; background: transparent; cursor: pointer; font-size: 11px; line-height: 1;
+  padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);
+}
+.ghsa-hist-edit:hover { color: var(--accent); }
 
 .ghsa-hist-star, .ghsa-hist-del {
   border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1;
@@ -2434,6 +2440,19 @@ function createPresetStore(storage) {
     write(read().filter((e) => e.id !== id));
     return list();
   }
+  function rename(id, name) {
+    const newName = String(name || '').trim();
+    if (!newName) return list();
+    const arr = read();
+    const target = arr.find((e) => e.id === id);
+    if (!target) return list();
+    const clash = arr.find((e) => e.name === newName && e.id !== id);
+    target.name = newName;
+    target.ts = Date.now();
+    write(clash ? arr.filter((e) => e.id !== clash.id) : arr);
+    return list();
+  }
+
   /** Merge imported presets (same name updates the existing one). */
   function importEntries(entries) {
     const arr = read();
@@ -2456,7 +2475,7 @@ function createPresetStore(storage) {
     write(arr);
     return list();
   }
-  return { list, add, remove, importEntries };
+  return { list, add, remove, rename, importEntries };
 }
 
 // ================= src/config-io.js =================
@@ -2731,6 +2750,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.27.0',
+    date: '2026-12-13',
+    highlights: [
+      '预设支持重命名：预设 chip 上点 ✎ 即可改名（与已有同名预设合并），不用删掉重建。',
+      '移动端输入优化：关键词框回车键显示「搜索」、关闭自动大写/纠错；数字字段弹出数字键盘。',
+    ],
+  },
   {
     version: '1.26.0',
     date: '2026-12-13',
@@ -3159,6 +3186,8 @@ function mountAssistant(options) {
   let histStore = null;
   let presetStore = null;
   let presetEditing = false;
+  let presetEditingId = null;
+  let presetEditingName = '';
   let historyFilter = 'all';
   let historyExpanded = false;
   try {
@@ -3545,6 +3574,8 @@ function mountAssistant(options) {
         onclick: () => {
           if (!getQuery().trim()) { focusFirstKeyword(); return; }
           presetEditing = true;
+          presetEditingId = null;
+          presetEditingName = '';
           renderHistory();
         },
       }, ['存为预设']),
@@ -3997,7 +4028,7 @@ function mountAssistant(options) {
       conn.addEventListener('change', () => { row.connector = conn.value; markManualOff(st); updatePreview(); });
       rowEl.appendChild(conn);
     }
-    const input = h('input', { class: 'ghsa-input ghsa-kw-input', type: 'text', placeholder: i === 0 ? (t.keywordLabel || '输入关键词…') : '追加关键词…' });
+    const input = h('input', { class: 'ghsa-input ghsa-kw-input', type: 'text', placeholder: i === 0 ? (t.keywordLabel || '输入关键词…') : '追加关键词…', enterkeyhint: 'search', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
     input.value = row.value || '';
     input.addEventListener('input', () => { row.value = input.value; markManualOff(st); updatePreview(); });
     // Keep the visual builder in sync once the user leaves a hand-edited regex.
@@ -4498,7 +4529,7 @@ function mountAssistant(options) {
       if (cur.op === o.value) opt.selected = true;
       opSel.appendChild(opt);
     });
-    const mk = (val) => h('input', { class: isDate ? 'ghsa-date' : 'ghsa-num', type: isDate ? 'date' : 'number', value: val || '' });
+    const mk = (val) => h('input', { class: isDate ? 'ghsa-date' : 'ghsa-num', type: isDate ? 'date' : 'number', inputmode: isDate ? undefined : 'numeric', value: val || '' });
     const v1 = mk(cur.v1);
     const sep = h('span', { text: '..', style: 'color:var(--fg-faint)' });
     const v2 = mk(cur.v2);
@@ -4856,20 +4887,27 @@ function mountAssistant(options) {
 
     if (presetEditing) {
       const input = h('input', { class: 'ghsa-input ghsa-hist-name', type: 'text', placeholder: '给这组条件起个名字，如“待审 PR”…' });
+      input.value = presetEditingName || '';
       chips.appendChild(input);
       chips.appendChild(h('button', {
         class: 'ghsa-hist-save', type: 'button',
         onclick: () => {
-          if (presetStore) presetStore.add({ name: (input.value || '').trim(), type: activeTypeId, query: getQuery(), sort: state().sort });
+          const name = (input.value || '').trim();
+          if (presetStore) {
+            if (presetEditingId) presetStore.rename(presetEditingId, name);
+            else presetStore.add({ name, type: activeTypeId, query: getQuery(), sort: state().sort });
+          }
           presetEditing = false;
+          presetEditingId = null;
+          presetEditingName = '';
           renderHistory();
         },
       }, ['保存']));
       chips.appendChild(h('button', {
         class: 'ghsa-hist-clear', type: 'button',
-        onclick: () => { presetEditing = false; renderHistory(); },
+        onclick: () => { presetEditing = false; presetEditingId = null; presetEditingName = ''; renderHistory(); },
       }, ['取消']));
-      setTimeout(() => { try { input.focus(); } catch (e) {} }, 0);
+      setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 0);
     } else {
       presets.forEach((p) => {
         const td = SEARCH_TYPE_MAP[p.type];
@@ -4877,6 +4915,10 @@ function mountAssistant(options) {
         chip.appendChild(h('span', { class: 'ghsa-hist-star on', text: '★' }));
         chip.appendChild(svg(td ? td.icon : 'search'));
         chip.appendChild(h('span', { class: 'ghsa-hist-label', text: p.name }));
+        chip.appendChild(h('button', {
+          class: 'ghsa-hist-edit', type: 'button', title: '重命名预设', text: '✎',
+          onclick: (e) => { e.stopPropagation(); presetEditing = true; presetEditingId = p.id; presetEditingName = p.name; renderHistory(); },
+        }));
         chip.appendChild(h('button', {
           class: 'ghsa-hist-del', type: 'button', title: '删除预设',
           onclick: (e) => { e.stopPropagation(); if (presetStore) { presetStore.remove(p.id); renderHistory(); } },

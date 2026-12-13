@@ -506,6 +506,12 @@ select.ghsa-connector { appearance: none; }
 .ghsa-hist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ghsa-hist-time { flex: 0 0 auto; font-size: 9.5px; color: var(--fg-faint); }
 
+.ghsa-hist-edit {
+  border: 0; background: transparent; cursor: pointer; font-size: 11px; line-height: 1;
+  padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);
+}
+.ghsa-hist-edit:hover { color: var(--accent); }
+
 .ghsa-hist-star, .ghsa-hist-del {
   border: 0; background: transparent; cursor: pointer; font-size: 12px; line-height: 1;
   padding: 1px 3px; border-radius: 4px; color: var(--fg-faint);

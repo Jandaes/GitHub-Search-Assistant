@@ -57,3 +57,16 @@ test('importEntries merges by name', () => {
   assert.equal(list.find((e) => e.name === 'A').query, 'new');
   assert.equal(list.find((e) => e.name === 'A').type, 'code');
 });
+
+test('rename updates name and merges a name clash', () => {
+  const s = createPresetStore(mem());
+  s.add({ name: 'A', type: 'repositories', query: 'a', ts: 1 });
+  s.add({ name: 'B', type: 'code', query: 'b', ts: 2 });
+  const idA = s.list().find((e) => e.name === 'A').id;
+  s.rename(idA, 'A2');
+  assert.ok(s.list().some((e) => e.name === 'A2'));
+  // renaming A2 to B (existing) merges: only one B remains
+  s.rename(idA, 'B');
+  const names = s.list().map((e) => e.name);
+  assert.equal(names.filter((n) => n === 'B').length, 1);
+});

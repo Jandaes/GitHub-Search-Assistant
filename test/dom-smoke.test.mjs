@@ -1263,3 +1263,34 @@ test('applying a history item shows a confirmation note', () => {
   shadow.querySelector('.ghsa-hist-chip').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.match(shadow.querySelector('.ghsa-restored').textContent, /已应用/);
 });
+
+test('a preset can be renamed inline', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:presets', JSON.stringify([
+    { id: 'p1', name: '旧名字', type: 'repositories', query: 'cats', sort: '', ts: 1 },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const edit = shadow.querySelector('.ghsa-hist-edit');
+  assert.ok(edit, 'rename button exists');
+  edit.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const nameInput = shadow.querySelector('.ghsa-hist-name');
+  assert.equal(nameInput.value, '旧名字', 'input prefilled');
+  nameInput.value = '新名字';
+  shadow.querySelector('.ghsa-hist-save').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const chip = shadow.querySelector('.ghsa-hist-chip.preset');
+  assert.match(chip.textContent, /新名字/);
+  const stored = JSON.parse(window.localStorage.getItem('ghsa:presets'));
+  assert.equal(stored[0].name, '新名字');
+});
+
+test('inputs carry mobile keyboard hints', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  assert.equal(kw.getAttribute('enterkeyhint'), 'search');
+  assert.equal(kw.getAttribute('autocapitalize'), 'off');
+});

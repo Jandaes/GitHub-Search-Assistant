@@ -47,6 +47,19 @@ export function createPresetStore(storage) {
     write(read().filter((e) => e.id !== id));
     return list();
   }
+  function rename(id, name) {
+    const newName = String(name || '').trim();
+    if (!newName) return list();
+    const arr = read();
+    const target = arr.find((e) => e.id === id);
+    if (!target) return list();
+    const clash = arr.find((e) => e.name === newName && e.id !== id);
+    target.name = newName;
+    target.ts = Date.now();
+    write(clash ? arr.filter((e) => e.id !== clash.id) : arr);
+    return list();
+  }
+
   /** Merge imported presets (same name updates the existing one). */
   function importEntries(entries) {
     const arr = read();
@@ -69,5 +82,5 @@ export function createPresetStore(storage) {
     write(arr);
     return list();
   }
-  return { list, add, remove, importEntries };
+  return { list, add, remove, rename, importEntries };
 }
