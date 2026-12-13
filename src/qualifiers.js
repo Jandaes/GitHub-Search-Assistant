@@ -388,6 +388,14 @@ export const SEARCH_TYPES = [
     groups: [
       { id: 'prDefault', title: '类型', open: true, items: [{ key: 'isPr', label: '仅 PR (is:pr)', kind: 'toggle', qualifier: 'is', value: 'pr' }] },
       ...issueGroups(),
+      {
+        id: 'prReviewExtra',
+        title: '团队 / 个人待审',
+        items: [
+          { key: 'userReviewRequested', label: '仅个人待审 user-review-requested:', kind: 'text', qualifier: 'user-review-requested', placeholder: '用户名或 @me' },
+          { key: 'teamReviewRequested', label: '团队待审 team-review-requested:', kind: 'text', qualifier: 'team-review-requested', placeholder: '团队名' },
+        ],
+      },
     ],
   },
 

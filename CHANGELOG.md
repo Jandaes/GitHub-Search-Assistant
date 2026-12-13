@@ -4,6 +4,10 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.32.0 — 2026-12-13
+
+- **PR 审查限定符补齐**：新增 `user-review-requested:`（仅个人待审）与 `team-review-requested:`（团队待审），可与 `review-requested:` 搭配精确定位待审 PR。
+
 ## v1.31.0 — 2026-12-13
 
 - **代码搜索限定符补齐**：新增 `filename:`（按文件名，支持 `*.js` 等通配）与 `extension:`（按扩展名，如 `js`/`py`/`md`），支持可视化填写、查询生成与 URL/查询回填。

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.31.0
+// @version      1.32.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.31.0";
+const APP_VERSION = "1.32.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -1058,6 +1058,14 @@ const SEARCH_TYPES = [
     groups: [
       { id: 'prDefault', title: '类型', open: true, items: [{ key: 'isPr', label: '仅 PR (is:pr)', kind: 'toggle', qualifier: 'is', value: 'pr' }] },
       ...issueGroups(),
+      {
+        id: 'prReviewExtra',
+        title: '团队 / 个人待审',
+        items: [
+          { key: 'userReviewRequested', label: '仅个人待审 user-review-requested:', kind: 'text', qualifier: 'user-review-requested', placeholder: '用户名或 @me' },
+          { key: 'teamReviewRequested', label: '团队待审 team-review-requested:', kind: 'text', qualifier: 'team-review-requested', placeholder: '团队名' },
+        ],
+      },
     ],
   },
 
@@ -2779,6 +2787,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.32.0',
+    date: '2026-12-13',
+    highlights: [
+      'Pull requests 补齐官方审查限定符：user-review-requested:（仅个人待审）与 team-review-requested:（团队待审）。',
+    ],
+  },
   {
     version: '1.31.0',
     date: '2026-12-13',

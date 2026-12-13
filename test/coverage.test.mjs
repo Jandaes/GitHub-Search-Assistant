@@ -114,3 +114,11 @@ test('code: filename:/extension: qualifiers are covered', () => {
   assert.equal(buildItemTerm(item('code', 'extension'), 'js', {}, true), 'extension:js');
   same(rt('code', 'foo filename:*.js extension:py repo:a/b'), 'foo filename:*.js extension:py repo:a/b');
 });
+
+test('pull requests: user/team review-requested qualifiers', () => {
+  assert.ok(has('pullrequests', 'userReviewRequested'));
+  assert.ok(has('pullrequests', 'teamReviewRequested'));
+  assert.equal(buildItemTerm(item('pullrequests', 'userReviewRequested'), '@me', {}, true), 'user-review-requested:@me');
+  assert.equal(buildItemTerm(item('pullrequests', 'teamReviewRequested'), 'core', {}, true), 'team-review-requested:core');
+  same(rt('pullrequests', 'is:pr user-review-requested:@me team-review-requested:core'), 'is:pr user-review-requested:@me team-review-requested:core');
+});

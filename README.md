@@ -63,6 +63,7 @@
 - **更多路径识别**：gist / topics / marketplace 页自动选对应类型；历史会记住排序方向。
 - **配置更完整**：导出含排序方向与分组状态；预设也记忆排序方向。
 - **代码搜索 filename/extension**：可按文件名与扩展名过滤。
+- **PR 待审细分**：支持 `user-review-requested:` / `team-review-requested:`。
 - **快捷入口**：点击头部搜索框、按 `/` 键，或右下角悬浮按钮均可打开。
 
 ## 📦 安装

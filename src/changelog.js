@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.32.0',
+    date: '2026-12-13',
+    highlights: [
+      'Pull requests 补齐官方审查限定符：user-review-requested:（仅个人待审）与 team-review-requested:（团队待审）。',
+    ],
+  },
+  {
     version: '1.31.0',
     date: '2026-12-13',
     highlights: [
