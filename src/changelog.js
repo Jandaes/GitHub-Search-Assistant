@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.35.0',
+    date: '2026-12-14',
+    highlights: [
+      '历史支持按类型清空：筛选到某个搜索类型时，清空按钮变为「清空该类型」，只删该类型的历史（仍保留收藏）。',
+    ],
+  },
+  {
     version: '1.34.0',
     date: '2026-12-13',
     highlights: [

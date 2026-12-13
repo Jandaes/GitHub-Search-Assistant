@@ -81,3 +81,16 @@ test('stores and keeps sortOrder', () => {
   assert.equal(e.sort, 'stars');
   assert.equal(e.sortOrder, 'asc');
 });
+
+test('clearType only removes the given type while keeping pins', () => {
+  const s = createHistoryStore(memStorage());
+  s.add({ type: 'repositories', query: 'a', ts: 1 });
+  s.add({ type: 'issues', query: 'b', ts: 2 });
+  s.add({ type: 'repositories', query: 'pinned', ts: 3 });
+  s.togglePin(s.list().find((e) => e.query === 'pinned').key);
+  s.clearType('repositories', true);
+  const left = s.list();
+  assert.equal(left.length, 2);
+  assert.ok(left.some((e) => e.type === 'issues'));
+  assert.ok(left.some((e) => e.query === 'pinned'), 'pinned kept');
+});

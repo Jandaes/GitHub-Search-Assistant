@@ -1997,10 +1997,19 @@ export function mountAssistant(options) {
     }
 
     if (!presetEditing && items.length) {
+      const clearLabel = historyFilter === 'all' ? '清空历史' : '清空该类型';
+      const clearTitle = historyFilter === 'all' ? '清空全部历史（保留收藏）' : '只清空当前筛选类型的历史（保留收藏）';
       historyEl.appendChild(h('button', {
-        class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
-        onclick: () => { if (histStore) { histStore.clear(true); historyQuery = ''; renderHistory(); } },
-      }, ['清空历史']));
+        class: 'ghsa-hist-clear', type: 'button', title: clearTitle,
+        onclick: () => {
+          if (histStore) {
+            if (historyFilter === 'all') histStore.clear(true);
+            else histStore.clearType(historyFilter, true);
+            historyQuery = '';
+            renderHistory();
+          }
+        },
+      }, [clearLabel]));
     }
 
     if (hadHistFocus) {

@@ -1413,3 +1413,23 @@ test('clearing a group can be undone', () => {
   shadow.querySelector('.ghsa-note-action').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelector('.ghsa-count').textContent, '1 项条件');
 });
+
+test('clearing history respects the current type filter', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|a|', type: 'repositories', query: 'a', sort: '', ts: 1, pinned: false },
+    { key: 'issues|b|', type: 'issues', query: 'b', sort: '', ts: 2, pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const filter = shadow.querySelector('.ghsa-hist-filter');
+  filter.value = 'repositories';
+  filter.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const clearBtn = shadow.querySelector('.ghsa-hist-clear');
+  assert.equal(clearBtn.textContent, '清空该类型');
+  clearBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const left = JSON.parse(window.localStorage.getItem('ghsa:history'));
+  assert.equal(left.length, 1);
+  assert.equal(left[0].type, 'issues');
+});

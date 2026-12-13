@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.34.0
+// @version      1.35.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.34.0";
+const APP_VERSION = "1.35.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2384,6 +2384,13 @@ function createHistoryStore(storage) {
     write(arr);
     return list();
   }
+  function clearType(type, keepPinned) {
+    if (!type || type === 'all') return clear(keepPinned);
+    const arr = read().filter((e) => !(e.type === type && !(keepPinned && e.pinned)));
+    write(arr);
+    return list();
+  }
+
   function clear(keepPinned) {
     write(keepPinned ? read().filter((e) => e.pinned) : []);
     return list();
@@ -2405,7 +2412,7 @@ function createHistoryStore(storage) {
     write(arr);
     return list();
   }
-  return { list, add, remove, togglePin, clear, importEntries };
+  return { list, add, remove, togglePin, clear, clearType, importEntries };
 }
 
 // ================= src/presets.js =================
@@ -2789,6 +2796,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.35.0',
+    date: '2026-12-14',
+    highlights: [
+      '历史支持按类型清空：筛选到某个搜索类型时，清空按钮变为「清空该类型」，只删该类型的历史（仍保留收藏）。',
+    ],
+  },
   {
     version: '1.34.0',
     date: '2026-12-13',
@@ -5111,10 +5125,19 @@ function mountAssistant(options) {
     }
 
     if (!presetEditing && items.length) {
+      const clearLabel = historyFilter === 'all' ? '清空历史' : '清空该类型';
+      const clearTitle = historyFilter === 'all' ? '清空全部历史（保留收藏）' : '只清空当前筛选类型的历史（保留收藏）';
       historyEl.appendChild(h('button', {
-        class: 'ghsa-hist-clear', type: 'button', title: '清空历史（保留收藏）',
-        onclick: () => { if (histStore) { histStore.clear(true); historyQuery = ''; renderHistory(); } },
-      }, ['清空历史']));
+        class: 'ghsa-hist-clear', type: 'button', title: clearTitle,
+        onclick: () => {
+          if (histStore) {
+            if (historyFilter === 'all') histStore.clear(true);
+            else histStore.clearType(historyFilter, true);
+            historyQuery = '';
+            renderHistory();
+          }
+        },
+      }, [clearLabel]));
     }
 
     if (hadHistFocus) {

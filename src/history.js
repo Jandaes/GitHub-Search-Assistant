@@ -57,6 +57,13 @@ export function createHistoryStore(storage) {
     write(arr);
     return list();
   }
+  function clearType(type, keepPinned) {
+    if (!type || type === 'all') return clear(keepPinned);
+    const arr = read().filter((e) => !(e.type === type && !(keepPinned && e.pinned)));
+    write(arr);
+    return list();
+  }
+
   function clear(keepPinned) {
     write(keepPinned ? read().filter((e) => e.pinned) : []);
     return list();
@@ -78,5 +85,5 @@ export function createHistoryStore(storage) {
     write(arr);
     return list();
   }
-  return { list, add, remove, togglePin, clear, importEntries };
+  return { list, add, remove, togglePin, clear, clearType, importEntries };
 }
