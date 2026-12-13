@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.32.0
+// @version      1.33.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.32.0";
+const APP_VERSION = "1.33.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -643,6 +643,8 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-dark .ghsa-conflict { background: #3a2a00; color: #f0c674; }
 .ghsa-conflict-item { font-size: 11.5px; line-height: 1.6; }
+.ghsa-note-action { color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
+
 .ghsa-restored.error { color: var(--danger); background: transparent; border-color: var(--danger); }
 .ghsa-restored.error::before { content: '⚠'; }
 
@@ -2788,6 +2790,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.33.0',
+    date: '2026-12-13',
+    highlights: [
+      '重置当前条件或清空某个分组后，顶部提示条会出现「撤销」，点一下即可恢复刚才的条件，避免误点丢失。',
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-13',
     highlights: [
@@ -3243,6 +3252,7 @@ function mountAssistant(options) {
   let fieldFilter = '';
   let onlyActive = false;
   let historyQuery = '';
+  let undoData = null;
   let _qualifierNames = null;
   let themeMode = 'auto';
   let themeToggleLink = null;
@@ -4395,6 +4405,7 @@ function mountAssistant(options) {
   }
 
   function clearGroup(st, items) {
+    rememberUndo();
     (items || []).forEach((it) => {
       delete st.quals[it.key];
       if (st.negated) delete st.negated[it.key];
@@ -4402,6 +4413,7 @@ function mountAssistant(options) {
     });
     renderBody();
     updatePreview();
+    flashNote('已清空该分组', false, { label: '撤销', fn: undoLast });
   }
 
   function renderGroup(group, st) {
@@ -4671,10 +4683,45 @@ function mountAssistant(options) {
   }
 
   // ---------- actions ----------
+  function cloneStateData() {
+    const st = state();
+    return JSON.parse(JSON.stringify({
+      quals: st.quals || {}, negated: st.negated || {},
+      keywords: st.keywords || { rows: [{ connector: '', value: '', mode: 'normal' }] },
+      sort: st.sort || '', sortOrder: st.sortOrder || '', extra: st.extra || '',
+    }));
+  }
+
+  function applyStateData(d) {
+    const st = state();
+    st.quals = d.quals || {};
+    st.negated = d.negated || {};
+    st.keywords = d.keywords || { rows: [{ connector: '', value: '', mode: 'normal' }] };
+    st.sort = d.sort || '';
+    st.sortOrder = d.sortOrder || '';
+    st.extra = d.extra || '';
+    renderBody();
+    updatePreview();
+  }
+
+  function rememberUndo() {
+    undoData = { data: cloneStateData(), type: activeTypeId };
+  }
+
+  function undoLast() {
+    if (!undoData) return;
+    if (undoData.type !== activeTypeId) { activeTypeId = undoData.type; setType(activeTypeId); }
+    applyStateData(undoData.data);
+    undoData = null;
+    flashNote('已撤销');
+  }
+
   function resetCurrent() {
+    rememberUndo();
     states.set(activeTypeId, createState());
     syncScopeBar();
     renderBody(); updatePreview();
+    flashNote('已重置当前条件', false, { label: '撤销', fn: undoLast });
   }
 
   function doSearch(newTab) {
@@ -5064,13 +5111,19 @@ function mountAssistant(options) {
   }
 
   // ---------- notes / config import-export ----------
-  function flashNote(text, isError) {
+  function flashNote(text, isError, action) {
     if (!bodyEl) return;
     const oldNote = bodyEl.querySelector('.ghsa-restored');
     if (oldNote) oldNote.remove();
     const note = h('div', { class: 'ghsa-restored' + (isError ? ' error' : ''), role: 'status' }, [text]);
+    if (action && typeof action.fn === 'function') {
+      const link = h('a', { class: 'ghsa-note-action', href: '#', text: action.label || '撤销' });
+      link.addEventListener('click', (e) => { e.preventDefault(); action.fn(); });
+      note.appendChild(document.createTextNode(' '));
+      note.appendChild(link);
+    }
     bodyEl.insertBefore(note, bodyEl.firstChild);
-    setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+    setTimeout(() => { if (note.parentNode) note.remove(); }, 4200);
   }
 
   function currentSettings() {

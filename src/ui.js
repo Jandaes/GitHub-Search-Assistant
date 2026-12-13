@@ -146,6 +146,7 @@ export function mountAssistant(options) {
   let fieldFilter = '';
   let onlyActive = false;
   let historyQuery = '';
+  let undoData = null;
   let _qualifierNames = null;
   let themeMode = 'auto';
   let themeToggleLink = null;
@@ -1298,6 +1299,7 @@ export function mountAssistant(options) {
   }
 
   function clearGroup(st, items) {
+    rememberUndo();
     (items || []).forEach((it) => {
       delete st.quals[it.key];
       if (st.negated) delete st.negated[it.key];
@@ -1305,6 +1307,7 @@ export function mountAssistant(options) {
     });
     renderBody();
     updatePreview();
+    flashNote('已清空该分组', false, { label: '撤销', fn: undoLast });
   }
 
   function renderGroup(group, st) {
@@ -1574,10 +1577,45 @@ export function mountAssistant(options) {
   }
 
   // ---------- actions ----------
+  function cloneStateData() {
+    const st = state();
+    return JSON.parse(JSON.stringify({
+      quals: st.quals || {}, negated: st.negated || {},
+      keywords: st.keywords || { rows: [{ connector: '', value: '', mode: 'normal' }] },
+      sort: st.sort || '', sortOrder: st.sortOrder || '', extra: st.extra || '',
+    }));
+  }
+
+  function applyStateData(d) {
+    const st = state();
+    st.quals = d.quals || {};
+    st.negated = d.negated || {};
+    st.keywords = d.keywords || { rows: [{ connector: '', value: '', mode: 'normal' }] };
+    st.sort = d.sort || '';
+    st.sortOrder = d.sortOrder || '';
+    st.extra = d.extra || '';
+    renderBody();
+    updatePreview();
+  }
+
+  function rememberUndo() {
+    undoData = { data: cloneStateData(), type: activeTypeId };
+  }
+
+  function undoLast() {
+    if (!undoData) return;
+    if (undoData.type !== activeTypeId) { activeTypeId = undoData.type; setType(activeTypeId); }
+    applyStateData(undoData.data);
+    undoData = null;
+    flashNote('已撤销');
+  }
+
   function resetCurrent() {
+    rememberUndo();
     states.set(activeTypeId, createState());
     syncScopeBar();
     renderBody(); updatePreview();
+    flashNote('已重置当前条件', false, { label: '撤销', fn: undoLast });
   }
 
   function doSearch(newTab) {
@@ -1967,13 +2005,19 @@ export function mountAssistant(options) {
   }
 
   // ---------- notes / config import-export ----------
-  function flashNote(text, isError) {
+  function flashNote(text, isError, action) {
     if (!bodyEl) return;
     const oldNote = bodyEl.querySelector('.ghsa-restored');
     if (oldNote) oldNote.remove();
     const note = h('div', { class: 'ghsa-restored' + (isError ? ' error' : ''), role: 'status' }, [text]);
+    if (action && typeof action.fn === 'function') {
+      const link = h('a', { class: 'ghsa-note-action', href: '#', text: action.label || '撤销' });
+      link.addEventListener('click', (e) => { e.preventDefault(); action.fn(); });
+      note.appendChild(document.createTextNode(' '));
+      note.appendChild(link);
+    }
     bodyEl.insertBefore(note, bodyEl.firstChild);
-    setTimeout(() => { if (note.parentNode) note.remove(); }, 3200);
+    setTimeout(() => { if (note.parentNode) note.remove(); }, 4200);
   }
 
   function currentSettings() {

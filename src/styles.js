@@ -610,6 +610,8 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-dark .ghsa-conflict { background: #3a2a00; color: #f0c674; }
 .ghsa-conflict-item { font-size: 11.5px; line-height: 1.6; }
+.ghsa-note-action { color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
+
 .ghsa-restored.error { color: var(--danger); background: transparent; border-color: var(--danger); }
 .ghsa-restored.error::before { content: '⚠'; }
 

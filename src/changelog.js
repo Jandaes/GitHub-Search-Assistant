@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.33.0',
+    date: '2026-12-13',
+    highlights: [
+      '重置当前条件或清空某个分组后，顶部提示条会出现「撤销」，点一下即可恢复刚才的条件，避免误点丢失。',
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-13',
     highlights: [

@@ -1371,3 +1371,42 @@ test('importing settings applies sort order and group state', () => {
   assert.equal(window.localStorage.getItem('ghsa:sortOrder:repositories'), 'asc');
   assert.deepEqual(JSON.parse(window.localStorage.getItem('ghsa:groups:repositories')), { metrics: true });
 });
+
+test('reset can be undone', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const groupByTitle = (t) => [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf(t) !== -1);
+  groupByTitle('数据指标').querySelector('.ghsa-group-head')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-count').textContent, '1 项条件');
+  shadow.querySelector('.ghsa-count').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-count').textContent, '未设条件');
+  const undo = shadow.querySelector('.ghsa-note-action');
+  assert.ok(undo, 'undo link shown');
+  undo.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-count').textContent, '1 项条件');
+  assert.match(shadow.querySelector('.ghsa-preview-code').textContent, /stars:>1000/);
+});
+
+test('clearing a group can be undone', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const group = [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf('数据指标') !== -1);
+  group.querySelector('.ghsa-group-head').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-num-chip')].find((c) => c.textContent === '>1000')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf('数据指标') !== -1)
+    .querySelector('.ghsa-group-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-count').textContent, '未设条件');
+  shadow.querySelector('.ghsa-note-action').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-count').textContent, '1 项条件');
+});
