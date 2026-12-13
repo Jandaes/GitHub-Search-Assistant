@@ -1433,3 +1433,20 @@ test('clearing history respects the current type filter', () => {
   assert.equal(left.length, 1);
   assert.equal(left[0].type, 'issues');
 });
+
+test('copy summary includes type, keyword and link', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  let copied = '';
+  window.navigator.clipboard = { writeText: (t) => { copied = t; return Promise.resolve(); } };
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const btn = [...shadow.querySelectorAll('.ghsa-toggle-raw')].find((b) => b.textContent === '摘要');
+  btn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(copied, /类型：仓库/);
+  assert.match(copied, /关键词：cats/);
+  assert.match(copied, /链接：https:\/\/github\.com\/search\?q=cats/);
+});

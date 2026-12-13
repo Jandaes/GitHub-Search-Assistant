@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.37.0',
+    date: '2026-12-14',
+    highlights: [
+      '查询预览新增「摘要」按钮：一键复制包含搜索类型、关键词、查询语句与结果链接的文本，方便分享或记录。',
+      '新增构建一致性测试：校验 dist 与根脚本一致、版本号一致、打包后无残留 import/export。',
+    ],
+  },
+  {
     version: '1.36.0',
     date: '2026-12-14',
     highlights: [

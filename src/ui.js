@@ -469,6 +469,8 @@ export function mountAssistant(options) {
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
     const linkBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制搜索结果链接', 'aria-label': '复制搜索结果链接' }, ['链接']);
     linkBtn.addEventListener('click', () => copyUrl(linkBtn));
+    const summaryBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询摘要（类型 / 关键词 / 查询 / 链接）', 'aria-label': '复制查询摘要' }, ['摘要']);
+    summaryBtn.addEventListener('click', () => copySummary(summaryBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
@@ -477,6 +479,7 @@ export function mountAssistant(options) {
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
       linkBtn,
+      summaryBtn,
     ]);
 
     if (countEl) {
@@ -899,6 +902,19 @@ export function mountAssistant(options) {
   }
   function copyQuery(btn) { copyText(getQuery(), btn); }
   function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder), btn); }
+  function copySummary(btn) {
+    const st = state();
+    const t = typeDef();
+    const kws = ((st.keywords && st.keywords.rows) || []).map((r) => String(r.value || '').trim()).filter(Boolean);
+    const q = getQuery().trim();
+    const lines = [
+      '类型：' + (t.label || activeTypeId),
+      '关键词：' + (kws.length ? kws.join(' ') : '（无）'),
+      '查询：' + (q || '（空）'),
+      '链接：' + buildSearchUrl(t, q, st.sort, st.sortOrder),
+    ];
+    copyText(lines.join('\n'), btn);
+  }
 
   // ---------- body ----------
   function inferTypeFromQuery(q) {

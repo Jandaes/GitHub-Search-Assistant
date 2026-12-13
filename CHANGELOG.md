@@ -4,6 +4,11 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.37.0 — 2026-12-14
+
+- **复制查询摘要**：查询预览旁新增「摘要」，一键复制包含 `类型 / 关键词 / 查询 / 链接` 的多行文本，便于分享或记录。
+- **构建校验测试**：新增 `build.test.mjs`，校验根脚本 `@version` 与 `APP_VERSION` 同 `package.json` 一致、`dist` 与根脚本完全相同、打包产物无残留模块语法。
+
 ## v1.36.0 — 2026-12-14
 
 - **review:none**：Pull requests 的「审查结论」新增官方取值 `review:none`（无审查），补齐 approved / changes_requested / required / none。

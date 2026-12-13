@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.36.0
+// @version      1.37.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.36.0";
+const APP_VERSION = "1.37.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2798,6 +2798,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.37.0',
+    date: '2026-12-14',
+    highlights: [
+      '查询预览新增「摘要」按钮：一键复制包含搜索类型、关键词、查询语句与结果链接的文本，方便分享或记录。',
+      '新增构建一致性测试：校验 dist 与根脚本一致、版本号一致、打包后无残留 import/export。',
+    ],
+  },
+  {
     version: '1.36.0',
     date: '2026-12-14',
     highlights: [
@@ -3605,6 +3613,8 @@ function mountAssistant(options) {
     copyBtn.addEventListener('click', () => copyQuery(copyBtn));
     const linkBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制搜索结果链接', 'aria-label': '复制搜索结果链接' }, ['链接']);
     linkBtn.addEventListener('click', () => copyUrl(linkBtn));
+    const summaryBtn = h('button', { class: 'ghsa-toggle-raw', title: '复制查询摘要（类型 / 关键词 / 查询 / 链接）', 'aria-label': '复制查询摘要' }, ['摘要']);
+    summaryBtn.addEventListener('click', () => copySummary(summaryBtn));
     const preview = h('div', { class: 'ghsa-preview' }, [
       h('span', { class: 'ghsa-preview-label', text: '查询' }),
       (previewCodeEl = h('div', { class: 'ghsa-preview-code', 'aria-live': 'polite' })),
@@ -3613,6 +3623,7 @@ function mountAssistant(options) {
       h('button', { class: 'ghsa-toggle-raw', title: '直接编辑最终查询语句', onclick: () => toggleRaw() }, ['手改']),
       copyBtn,
       linkBtn,
+      summaryBtn,
     ]);
 
     if (countEl) {
@@ -4035,6 +4046,19 @@ function mountAssistant(options) {
   }
   function copyQuery(btn) { copyText(getQuery(), btn); }
   function copyUrl(btn) { copyText(buildSearchUrl(typeDef(), getQuery(), state().sort, state().sortOrder), btn); }
+  function copySummary(btn) {
+    const st = state();
+    const t = typeDef();
+    const kws = ((st.keywords && st.keywords.rows) || []).map((r) => String(r.value || '').trim()).filter(Boolean);
+    const q = getQuery().trim();
+    const lines = [
+      '类型：' + (t.label || activeTypeId),
+      '关键词：' + (kws.length ? kws.join(' ') : '（无）'),
+      '查询：' + (q || '（空）'),
+      '链接：' + buildSearchUrl(t, q, st.sort, st.sortOrder),
+    ];
+    copyText(lines.join('\n'), btn);
+  }
 
   // ---------- body ----------
   function inferTypeFromQuery(q) {
