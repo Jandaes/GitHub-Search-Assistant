@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.29.0
+// @version      1.30.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.29.0";
+const APP_VERSION = "1.30.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2428,6 +2428,7 @@ function createPresetStore(storage) {
       found.type = entry.type;
       found.query = entry.query || '';
       found.sort = entry.sort || '';
+      found.sortOrder = entry.sortOrder || '';
       found.ts = entry.ts || Date.now();
     } else {
       arr.push({
@@ -2436,6 +2437,7 @@ function createPresetStore(storage) {
         type: entry.type,
         query: entry.query || '',
         sort: entry.sort || '',
+        sortOrder: entry.sortOrder || '',
         ts: entry.ts || Date.now(),
       });
     }
@@ -2504,6 +2506,25 @@ function sanitizeSettings(s) {
     const sorts = {};
     Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });
     out.sorts = sorts;
+  }
+  if (s.sortOrders && typeof s.sortOrders === 'object' && !Array.isArray(s.sortOrders)) {
+    const so = {};
+    Object.keys(s.sortOrders).forEach((k) => {
+      if (s.sortOrders[k] === 'asc' || s.sortOrders[k] === 'desc') so[k] = s.sortOrders[k];
+    });
+    out.sortOrders = so;
+  }
+  if (s.groups && typeof s.groups === 'object' && !Array.isArray(s.groups)) {
+    const groups = {};
+    Object.keys(s.groups).forEach((k) => {
+      const v = s.groups[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const m = {};
+        Object.keys(v).forEach((gid) => { if (typeof v[gid] === 'boolean') m[gid] = v[gid]; });
+        groups[k] = m;
+      }
+    });
+    out.groups = groups;
   }
   return out;
 }
@@ -2756,6 +2777,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.30.0',
+    date: '2026-12-13',
+    highlights: [
+      '配置导入/导出进一步包含：各类型的排序方向（升/降序）与分组展开/收起状态；换设备可完整还原。',
+      '预设也会保存排序方向，套用预设时一并恢复。',
+    ],
+  },
   {
     version: '1.29.0',
     date: '2026-12-13',
@@ -4935,7 +4964,7 @@ function mountAssistant(options) {
           const name = (input.value || '').trim();
           if (presetStore) {
             if (presetEditingId) presetStore.rename(presetEditingId, name);
-            else presetStore.add({ name, type: activeTypeId, query: getQuery(), sort: state().sort });
+            else presetStore.add({ name, type: activeTypeId, query: getQuery(), sort: state().sort, sortOrder: state().sortOrder });
           }
           presetEditing = false;
           presetEditingId = null;
@@ -5031,11 +5060,19 @@ function mountAssistant(options) {
       const pos = window.localStorage.getItem('ghsa:launcherPos');
       if (pos) s.launcherPos = JSON.parse(pos);
       const sorts = {};
+      const sortOrders = {};
+      const groups = {};
       SEARCH_TYPES.forEach((t) => {
         const v = window.localStorage.getItem('ghsa:sort:' + t.id);
         if (v !== null) sorts[t.id] = v;
+        const so = window.localStorage.getItem('ghsa:sortOrder:' + t.id);
+        if (so === 'asc' || so === 'desc') sortOrders[t.id] = so;
+        const g = window.localStorage.getItem('ghsa:groups:' + t.id);
+        if (g) { try { groups[t.id] = JSON.parse(g); } catch (e) { /* ignore */ } }
       });
       s.sorts = sorts;
+      s.sortOrders = sortOrders;
+      s.groups = groups;
     } catch (e) { /* ignore */ }
     return s;
   }
@@ -5062,6 +5099,20 @@ function mountAssistant(options) {
         Object.keys(settings.sorts).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && typeof settings.sorts[k] === 'string') {
             window.localStorage.setItem('ghsa:sort:' + k, settings.sorts[k]);
+          }
+        });
+      }
+      if (settings.sortOrders && typeof settings.sortOrders === 'object') {
+        Object.keys(settings.sortOrders).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && (settings.sortOrders[k] === 'asc' || settings.sortOrders[k] === 'desc')) {
+            window.localStorage.setItem('ghsa:sortOrder:' + k, settings.sortOrders[k]);
+          }
+        });
+      }
+      if (settings.groups && typeof settings.groups === 'object') {
+        Object.keys(settings.groups).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && settings.groups[k] && typeof settings.groups[k] === 'object') {
+            window.localStorage.setItem('ghsa:groups:' + k, JSON.stringify(settings.groups[k]));
           }
         });
       }

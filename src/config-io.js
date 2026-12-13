@@ -18,6 +18,25 @@ function sanitizeSettings(s) {
     Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });
     out.sorts = sorts;
   }
+  if (s.sortOrders && typeof s.sortOrders === 'object' && !Array.isArray(s.sortOrders)) {
+    const so = {};
+    Object.keys(s.sortOrders).forEach((k) => {
+      if (s.sortOrders[k] === 'asc' || s.sortOrders[k] === 'desc') so[k] = s.sortOrders[k];
+    });
+    out.sortOrders = so;
+  }
+  if (s.groups && typeof s.groups === 'object' && !Array.isArray(s.groups)) {
+    const groups = {};
+    Object.keys(s.groups).forEach((k) => {
+      const v = s.groups[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const m = {};
+        Object.keys(v).forEach((gid) => { if (typeof v[gid] === 'boolean') m[gid] = v[gid]; });
+        groups[k] = m;
+      }
+    });
+    out.groups = groups;
+  }
   return out;
 }
 

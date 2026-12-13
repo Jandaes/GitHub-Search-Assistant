@@ -70,3 +70,11 @@ test('rename updates name and merges a name clash', () => {
   const names = s.list().map((e) => e.name);
   assert.equal(names.filter((n) => n === 'B').length, 1);
 });
+
+test('stores sortOrder', () => {
+  const s = createPresetStore(mem());
+  s.add({ name: 'A', type: 'repositories', query: 'cats', sort: 'stars', sortOrder: 'asc', ts: 1 });
+  const p = s.list()[0];
+  assert.equal(p.sort, 'stars');
+  assert.equal(p.sortOrder, 'asc');
+});

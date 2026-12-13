@@ -1891,7 +1891,7 @@ export function mountAssistant(options) {
           const name = (input.value || '').trim();
           if (presetStore) {
             if (presetEditingId) presetStore.rename(presetEditingId, name);
-            else presetStore.add({ name, type: activeTypeId, query: getQuery(), sort: state().sort });
+            else presetStore.add({ name, type: activeTypeId, query: getQuery(), sort: state().sort, sortOrder: state().sortOrder });
           }
           presetEditing = false;
           presetEditingId = null;
@@ -1987,11 +1987,19 @@ export function mountAssistant(options) {
       const pos = window.localStorage.getItem('ghsa:launcherPos');
       if (pos) s.launcherPos = JSON.parse(pos);
       const sorts = {};
+      const sortOrders = {};
+      const groups = {};
       SEARCH_TYPES.forEach((t) => {
         const v = window.localStorage.getItem('ghsa:sort:' + t.id);
         if (v !== null) sorts[t.id] = v;
+        const so = window.localStorage.getItem('ghsa:sortOrder:' + t.id);
+        if (so === 'asc' || so === 'desc') sortOrders[t.id] = so;
+        const g = window.localStorage.getItem('ghsa:groups:' + t.id);
+        if (g) { try { groups[t.id] = JSON.parse(g); } catch (e) { /* ignore */ } }
       });
       s.sorts = sorts;
+      s.sortOrders = sortOrders;
+      s.groups = groups;
     } catch (e) { /* ignore */ }
     return s;
   }
@@ -2018,6 +2026,20 @@ export function mountAssistant(options) {
         Object.keys(settings.sorts).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && typeof settings.sorts[k] === 'string') {
             window.localStorage.setItem('ghsa:sort:' + k, settings.sorts[k]);
+          }
+        });
+      }
+      if (settings.sortOrders && typeof settings.sortOrders === 'object') {
+        Object.keys(settings.sortOrders).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && (settings.sortOrders[k] === 'asc' || settings.sortOrders[k] === 'desc')) {
+            window.localStorage.setItem('ghsa:sortOrder:' + k, settings.sortOrders[k]);
+          }
+        });
+      }
+      if (settings.groups && typeof settings.groups === 'object') {
+        Object.keys(settings.groups).forEach((k) => {
+          if (SEARCH_TYPE_MAP[k] && settings.groups[k] && typeof settings.groups[k] === 'object') {
+            window.localStorage.setItem('ghsa:groups:' + k, JSON.stringify(settings.groups[k]));
           }
         });
       }

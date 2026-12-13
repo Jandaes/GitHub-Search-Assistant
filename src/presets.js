@@ -29,6 +29,7 @@ export function createPresetStore(storage) {
       found.type = entry.type;
       found.query = entry.query || '';
       found.sort = entry.sort || '';
+      found.sortOrder = entry.sortOrder || '';
       found.ts = entry.ts || Date.now();
     } else {
       arr.push({
@@ -37,6 +38,7 @@ export function createPresetStore(storage) {
         type: entry.type,
         query: entry.query || '',
         sort: entry.sort || '',
+        sortOrder: entry.sortOrder || '',
         ts: entry.ts || Date.now(),
       });
     }

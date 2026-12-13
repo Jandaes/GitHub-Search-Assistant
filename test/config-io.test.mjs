@@ -53,3 +53,18 @@ test('settings round-trip and sanitization', () => {
   }));
   assert.deepEqual(bad.settings, {});
 });
+
+
+test('settings include sort orders and group states', () => {
+  const settings = {
+    theme: 'light',
+    sort: {},
+    sortOrders: { repositories: 'asc', issues: 'bogus' },
+    groups: { repositories: { metrics: true, language: false }, bad: 'nope' },
+  };
+  const res = parseConfig(JSON.stringify({ app: CONFIG_APP, settings }));
+  assert.equal(res.settings.sortOrders.repositories, 'asc');
+  assert.equal('issues' in res.settings.sortOrders, false, 'invalid order dropped');
+  assert.deepEqual(res.settings.groups.repositories, { metrics: true, language: false });
+  assert.equal('bad' in res.settings.groups, false);
+});

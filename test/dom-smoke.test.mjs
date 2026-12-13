@@ -1339,3 +1339,16 @@ test('history restores saved sort and sort order', () => {
   assert.equal(shadow.querySelector('.ghsa-sort-row select').value, 'stars');
   assert.match(window.__GHSA__.getSearchUrl(), /o=asc/);
 });
+
+test('preset restores saved sort and sort order', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:presets', JSON.stringify([
+    { id: 'p1', name: 'asc preset', type: 'repositories', query: 'cats', sort: 'stars', sortOrder: 'asc', ts: 1 },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  shadow.querySelector('.ghsa-hist-chip.preset').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-sort-row select').value, 'stars');
+  assert.match(window.__GHSA__.getSearchUrl(), /o=asc/);
+});
