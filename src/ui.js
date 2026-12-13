@@ -572,7 +572,11 @@ export function mountAssistant(options) {
         searchBtn.addEventListener('auxclick', (e) => {
           if (e.button === 1) { e.preventDefault(); doSearch(true); }
         });
-        return searchBtn;
+        const newTabBtn = h('button', {
+          class: 'ghsa-btn ghsa-btn-ghost', title: '在新标签打开搜索结果（Ctrl/⌘+Enter 或 Shift+Enter）',
+          onclick: () => doSearch(true),
+        }, ['新标签']);
+        return h('div', { class: 'ghsa-search-group', style: 'display:flex;gap:8px' }, [newTabBtn, searchBtn]);
       })(),
     ]);
 
@@ -1050,7 +1054,7 @@ export function mountAssistant(options) {
       else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
       row._rbApi.rerender();
     });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey || e.shiftKey); } });
     input.addEventListener('paste', (e) => {
       try {
         const cd = e.clipboardData || (window.clipboardData || null);
@@ -1719,7 +1723,7 @@ export function mountAssistant(options) {
     const HELP_ITEMS = [
       { keys: '/', text: '打开面板（GitHub 搜索框聚焦时）' },
       { keys: 'Esc', text: '关闭面板或弹窗' },
-      { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果' },
+      { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果（Shift+Enter 也可）' },
       { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },

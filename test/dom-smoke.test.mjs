@@ -1450,3 +1450,22 @@ test('copy summary includes type, keyword and link', () => {
   assert.match(copied, /关键词：cats/);
   assert.match(copied, /链接：https:\/\/github\.com\/search\?q=cats/);
 });
+
+test('visible new-tab button and Shift+Enter open a new tab', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  const opened = [];
+  window.open = (u) => { opened.push(u); return null; };
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const kw = shadow.querySelector('.ghsa-kw-input');
+  kw.value = 'cats';
+  kw.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const newTabBtn = [...shadow.querySelectorAll('.ghsa-btn')].find((b) => b.textContent === '新标签');
+  assert.ok(newTabBtn, 'visible new tab button');
+  newTabBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(opened[0] || '', /q=cats/);
+  const ev = new window.KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });
+  kw.dispatchEvent(ev);
+  assert.match(opened[1] || '', /q=cats/);
+});

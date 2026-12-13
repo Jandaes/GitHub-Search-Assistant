@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.37.0
+// @version      1.38.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.37.0";
+const APP_VERSION = "1.38.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2798,6 +2798,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.38.0',
+    date: '2026-12-14',
+    highlights: [
+      '底部新增可见的「新标签」按钮，一键在新标签打开搜索结果；关键词框 Shift+Enter 也可新标签打开（此前仅 Ctrl/⌘+Enter 与中键）。',
+    ],
+  },
+  {
     version: '1.37.0',
     date: '2026-12-14',
     highlights: [
@@ -3716,7 +3723,11 @@ function mountAssistant(options) {
         searchBtn.addEventListener('auxclick', (e) => {
           if (e.button === 1) { e.preventDefault(); doSearch(true); }
         });
-        return searchBtn;
+        const newTabBtn = h('button', {
+          class: 'ghsa-btn ghsa-btn-ghost', title: '在新标签打开搜索结果（Ctrl/⌘+Enter 或 Shift+Enter）',
+          onclick: () => doSearch(true),
+        }, ['新标签']);
+        return h('div', { class: 'ghsa-search-group', style: 'display:flex;gap:8px' }, [newTabBtn, searchBtn]);
       })(),
     ]);
 
@@ -4194,7 +4205,7 @@ function mountAssistant(options) {
       else { row.steps = []; row.stepsError = '无法解析当前正则（可能包含环视/反向引用）。'; }
       row._rbApi.rerender();
     });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(e.ctrlKey || e.metaKey || e.shiftKey); } });
     input.addEventListener('paste', (e) => {
       try {
         const cd = e.clipboardData || (window.clipboardData || null);
@@ -4863,7 +4874,7 @@ function mountAssistant(options) {
     const HELP_ITEMS = [
       { keys: '/', text: '打开面板（GitHub 搜索框聚焦时）' },
       { keys: 'Esc', text: '关闭面板或弹窗' },
-      { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果' },
+      { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果（Shift+Enter 也可）' },
       { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },

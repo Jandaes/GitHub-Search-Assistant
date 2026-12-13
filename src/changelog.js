@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.38.0',
+    date: '2026-12-14',
+    highlights: [
+      '底部新增可见的「新标签」按钮，一键在新标签打开搜索结果；关键词框 Shift+Enter 也可新标签打开（此前仅 Ctrl/⌘+Enter 与中键）。',
+    ],
+  },
+  {
     version: '1.37.0',
     date: '2026-12-14',
     highlights: [
