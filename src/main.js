@@ -87,7 +87,10 @@
       // Infer the search type from the current page path when no explicit type is set.
       if (!out.type) {
         const p = u.pathname;
-        if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
+        if (u.hostname === 'gist.github.com') out.type = 'gists';
+        else if (/^\/topics(\/|$)/.test(p)) out.type = 'topics';
+        else if (/^\/marketplace(\/|$)/.test(p)) out.type = 'marketplace';
+        else if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
         else if (/^\/[^/]+\/[^/]+\/pulls?(\/|$)/.test(p)) out.type = 'pullrequests';
         else if (/^\/[^/]+\/[^/]+\/discussions(\/|$)/.test(p)) out.type = 'discussions';
         else if (/^\/[^/]+\/[^/]+\/commits(\/|$)/.test(p)) out.type = 'commits';

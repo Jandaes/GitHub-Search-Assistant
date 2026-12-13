@@ -38,6 +38,7 @@ export function createHistoryStore(storage) {
         type: entry.type,
         query: entry.query || '',
         sort: entry.sort || '',
+        sortOrder: entry.sortOrder || '',
         ts: entry.ts || Date.now(),
         pinned: false,
       });
@@ -71,7 +72,7 @@ export function createHistoryStore(storage) {
         found.ts = Math.max(found.ts || 0, e.ts || 0);
         found.pinned = !!(found.pinned || e.pinned);
       } else {
-        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
+        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', sortOrder: e.sortOrder || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
       }
     });
     write(arr);

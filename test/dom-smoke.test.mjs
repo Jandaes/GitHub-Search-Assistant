@@ -1312,3 +1312,30 @@ test('sort direction can be toggled asc/desc', () => {
   assert.match(window.__GHSA__.getSearchUrl(), /s=stars&o=asc/);
   assert.equal(window.localStorage.getItem('ghsa:sortOrder:repositories'), 'asc');
 });
+
+test('infers type from gist / topics / marketplace pages', () => {
+  const cases = [
+    ['https://gist.github.com/foo/bar', 'gists'],
+    ['https://github.com/topics/javascript', 'topics'],
+    ['https://github.com/marketplace', 'marketplace'],
+  ];
+  for (const [url, type] of cases) {
+    const dom = makeDom(url);
+    dom.window.eval(code);
+    const shadow = openViaHeader(dom.window);
+    assert.equal(shadow.querySelector('.ghsa-tab.active').getAttribute('data-type'), type, url);
+  }
+});
+
+test('history restores saved sort and sort order', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats|stars|', type: 'repositories', query: 'cats', sort: 'stars', sortOrder: 'asc', ts: Date.now(), pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  shadow.querySelector('.ghsa-hist-chip').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-sort-row select').value, 'stars');
+  assert.match(window.__GHSA__.getSearchUrl(), /o=asc/);
+});

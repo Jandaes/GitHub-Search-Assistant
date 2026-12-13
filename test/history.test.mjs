@@ -73,3 +73,11 @@ test('importEntries merges by key and keeps pinned', () => {
   assert.equal(list.find((e) => e.query === 'a').pinned, true, 'pinned merged');
   assert.equal(list.find((e) => e.query === 'a').ts, 5, 'ts merged to max');
 });
+
+test('stores and keeps sortOrder', () => {
+  const s = createHistoryStore(memStorage());
+  s.add({ type: 'repositories', query: 'cats', sort: 'stars', sortOrder: 'asc', ts: 1 });
+  const e = s.list()[0];
+  assert.equal(e.sort, 'stars');
+  assert.equal(e.sortOrder, 'asc');
+});

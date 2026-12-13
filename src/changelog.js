@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.29.0',
+    date: '2026-12-13',
+    highlights: [
+      '按页面路径选类型扩展：gist.github.com → Gist、/topics → 话题、/marketplace → Marketplace。',
+      '历史记录会保存并恢复排序方向（升/降序），点历史即可回到当时的排序方式。',
+    ],
+  },
+  {
     version: '1.28.0',
     date: '2026-12-13',
     highlights: [

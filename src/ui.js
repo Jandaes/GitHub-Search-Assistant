@@ -1583,7 +1583,7 @@ export function mountAssistant(options) {
   function doSearch(newTab) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
-    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
+    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort, sortOrder: state().sortOrder }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort, state().sortOrder);
     if (newTab) {
       try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
@@ -1813,6 +1813,7 @@ export function mountAssistant(options) {
     states.set(activeTypeId, restoreState(typeDef(), item.query || ''));
     const st = state();
     if (item.sort) st.sort = item.sort;
+    if (item.sortOrder === 'asc' || item.sortOrder === 'desc') st.sortOrder = item.sortOrder;
     setType(activeTypeId);
     updatePreview();
     const label = (SEARCH_TYPE_MAP[item.type] && SEARCH_TYPE_MAP[item.type].label) || item.type;

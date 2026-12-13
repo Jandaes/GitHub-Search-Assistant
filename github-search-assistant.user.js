@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.28.0
+// @version      1.29.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.28.0";
+const APP_VERSION = "1.29.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2353,6 +2353,7 @@ function createHistoryStore(storage) {
         type: entry.type,
         query: entry.query || '',
         sort: entry.sort || '',
+        sortOrder: entry.sortOrder || '',
         ts: entry.ts || Date.now(),
         pinned: false,
       });
@@ -2386,7 +2387,7 @@ function createHistoryStore(storage) {
         found.ts = Math.max(found.ts || 0, e.ts || 0);
         found.pinned = !!(found.pinned || e.pinned);
       } else {
-        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
+        arr.push({ key, type: e.type, query: e.query || '', sort: e.sort || '', sortOrder: e.sortOrder || '', ts: e.ts || Date.now(), pinned: !!e.pinned });
       }
     });
     write(arr);
@@ -2755,6 +2756,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.29.0',
+    date: '2026-12-13',
+    highlights: [
+      '按页面路径选类型扩展：gist.github.com → Gist、/topics → 话题、/marketplace → Marketplace。',
+      '历史记录会保存并恢复排序方向（升/降序），点历史即可回到当时的排序方式。',
+    ],
+  },
   {
     version: '1.28.0',
     date: '2026-12-13',
@@ -4618,7 +4627,7 @@ function mountAssistant(options) {
   function doSearch(newTab) {
     const q = getQuery().trim();
     if (!q) { focusFirstKeyword(); return; }
-    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort }); } catch (e) {}
+    try { if (histStore) histStore.add({ type: activeTypeId, query: q, sort: state().sort, sortOrder: state().sortOrder }); } catch (e) {}
     const url = buildSearchUrl(typeDef(), q, state().sort, state().sortOrder);
     if (newTab) {
       try { window.open(url, '_blank', 'noopener'); } catch (e) { window.location.assign(url); }
@@ -4848,6 +4857,7 @@ function mountAssistant(options) {
     states.set(activeTypeId, restoreState(typeDef(), item.query || ''));
     const st = state();
     if (item.sort) st.sort = item.sort;
+    if (item.sortOrder === 'asc' || item.sortOrder === 'desc') st.sortOrder = item.sortOrder;
     setType(activeTypeId);
     updatePreview();
     const label = (SEARCH_TYPE_MAP[item.type] && SEARCH_TYPE_MAP[item.type].label) || item.type;
@@ -5266,7 +5276,10 @@ function mountAssistant(options) {
       // Infer the search type from the current page path when no explicit type is set.
       if (!out.type) {
         const p = u.pathname;
-        if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
+        if (u.hostname === 'gist.github.com') out.type = 'gists';
+        else if (/^\/topics(\/|$)/.test(p)) out.type = 'topics';
+        else if (/^\/marketplace(\/|$)/.test(p)) out.type = 'marketplace';
+        else if (/^\/[^/]+\/[^/]+\/issues(\/|$)/.test(p)) out.type = 'issues';
         else if (/^\/[^/]+\/[^/]+\/pulls?(\/|$)/.test(p)) out.type = 'pullrequests';
         else if (/^\/[^/]+\/[^/]+\/discussions(\/|$)/.test(p)) out.type = 'discussions';
         else if (/^\/[^/]+\/[^/]+\/commits(\/|$)/.test(p)) out.type = 'commits';
