@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.39.0
+// @version      1.40.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.39.0";
+const APP_VERSION = "1.40.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -1008,6 +1008,13 @@ const SEARCH_TYPES = [
           { key: 'extension', label: '扩展名 extension:', kind: 'text', qualifier: 'extension', placeholder: '如 js / py / md', help: '按文件扩展名过滤' },
           { key: 'symbol', label: '符号 symbol:', kind: 'text', qualifier: 'symbol', placeholder: '函数 / 类名，支持正则' },
           { key: 'content', label: '仅内容 content:', kind: 'text', qualifier: 'content', placeholder: '只匹配文件内容，不含路径' },
+        ],
+      },
+      {
+        id: 'codeLicense',
+        title: '许可证',
+        items: [
+          { key: 'license', label: '许可 license:', kind: 'combo', qualifier: 'license', options: licenseOptions, placeholder: '如 mit / apache-2.0', allowNegate: true },
         ],
       },
       {
@@ -2801,6 +2808,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.40.0',
+    date: '2026-12-14',
+    highlights: [
+      '代码搜索新增官方限定符 license:（按许可证过滤，常用 SPDX 可选、支持排除），覆盖文档同步。',
+    ],
+  },
   {
     version: '1.39.0',
     date: '2026-12-14',

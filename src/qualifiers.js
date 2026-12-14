@@ -339,6 +339,13 @@ export const SEARCH_TYPES = [
         ],
       },
       {
+        id: 'codeLicense',
+        title: '许可证',
+        items: [
+          { key: 'license', label: '许可 license:', kind: 'combo', qualifier: 'license', options: licenseOptions, placeholder: '如 mit / apache-2.0', allowNegate: true },
+        ],
+      },
+      {
         id: 'codeAttrs',
         title: '文件属性 (is:)',
         desc: '排除请开启右侧“排除”，生成 NOT is:xxx',

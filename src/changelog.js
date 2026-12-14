@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.40.0',
+    date: '2026-12-14',
+    highlights: [
+      '代码搜索新增官方限定符 license:（按许可证过滤，常用 SPDX 可选、支持排除），覆盖文档同步。',
+    ],
+  },
+  {
     version: '1.39.0',
     date: '2026-12-14',
     highlights: [

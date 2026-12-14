@@ -4,6 +4,10 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.40.0 — 2026-12-14
+
+- **代码搜索 license:**：新增「许可证」分组，可按 `license:` 过滤代码，内置常用 SPDX 许可选项并支持排除。
+
 ## v1.39.0 — 2026-12-14
 
 - **补齐 Issue/PR 官方限定符**：`has:status`（有状态）、`no:status`（无状态）、`review-involves:`（参与审查）、`team-review-requested-user:`（团队成员待审）；覆盖文档与 docs-sync 测试同步。

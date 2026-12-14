@@ -139,3 +139,8 @@ test('issues/PR: has:status, no:status, review-involves, team-review-requested-u
   assert.ok(has('pullrequests', 'teamReviewRequestedUser'));
   assert.equal(buildItemTerm(item('pullrequests', 'teamReviewRequestedUser'), 'octocat', {}, true), 'team-review-requested-user:octocat');
 });
+
+test('code: license: qualifier is available', () => {
+  assert.ok(has('code', 'license'));
+  assert.equal(buildItemTerm(item('code', 'license'), 'mit', {}, true), 'license:mit');
+});
