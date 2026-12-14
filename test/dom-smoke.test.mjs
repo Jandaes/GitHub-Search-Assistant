@@ -1539,3 +1539,23 @@ test('quick bar can be collapsed and restored', () => {
   assert.ok(shadow2.querySelector('.ghsa-hist-chip'), 'chips restored');
   assert.equal(dom2.window.localStorage.getItem('ghsa:historyCollapsed'), null);
 });
+
+test('importing settings applies collapsed quick bar', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats|', type: 'repositories', query: 'cats', sort: '', ts: Date.now(), pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const res = window.__GHSA__.importConfigText(JSON.stringify({
+    app: 'github-search-assistant',
+    history: [],
+    presets: [],
+    settings: { historyCollapsed: true },
+  }));
+  assert.equal(res.ok, true);
+  assert.equal(window.localStorage.getItem('ghsa:historyCollapsed'), '1');
+  const btn = [...shadow.querySelectorAll('.ghsa-hist-collapse')].find((b) => /快速栏/.test(b.textContent));
+  assert.ok(btn, 'collapsed bar shown immediately');
+});

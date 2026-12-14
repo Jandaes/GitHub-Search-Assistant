@@ -68,3 +68,11 @@ test('settings include sort orders and group states', () => {
   assert.deepEqual(res.settings.groups.repositories, { metrics: true, language: false });
   assert.equal('bad' in res.settings.groups, false);
 });
+
+
+test('historyCollapsed setting round-trips and is validated', () => {
+  const res = parseConfig(JSON.stringify({ app: CONFIG_APP, settings: { historyCollapsed: true } }));
+  assert.equal(res.settings.historyCollapsed, true);
+  const bad = parseConfig(JSON.stringify({ app: CONFIG_APP, settings: { historyCollapsed: 'yes' } }));
+  assert.equal('historyCollapsed' in bad.settings, false);
+});

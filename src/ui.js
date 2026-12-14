@@ -2093,6 +2093,7 @@ export function mountAssistant(options) {
       const lastType = window.localStorage.getItem('ghsa:lastType');
       if (lastType) s.lastType = lastType;
       if (window.localStorage.getItem('ghsa:launcherHidden') === '1') s.launcherHidden = true;
+      if (window.localStorage.getItem('ghsa:historyCollapsed') === '1') s.historyCollapsed = true;
       const pos = window.localStorage.getItem('ghsa:launcherPos');
       if (pos) s.launcherPos = JSON.parse(pos);
       const sorts = {};
@@ -2130,6 +2131,10 @@ export function mountAssistant(options) {
       }
       if (typeof settings.launcherHidden === 'boolean') {
         setLauncherHidden(settings.launcherHidden);
+      }
+      if (typeof settings.historyCollapsed === 'boolean') {
+        if (settings.historyCollapsed) window.localStorage.setItem('ghsa:historyCollapsed', '1');
+        else window.localStorage.removeItem('ghsa:historyCollapsed');
       }
       if (settings.sorts && typeof settings.sorts === 'object') {
         Object.keys(settings.sorts).forEach((k) => {

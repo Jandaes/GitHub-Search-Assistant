@@ -13,6 +13,7 @@ function sanitizeSettings(s) {
     out.launcherPos = { x: Number(s.launcherPos.x), y: Number(s.launcherPos.y) };
   }
   if (typeof s.launcherHidden === 'boolean') out.launcherHidden = s.launcherHidden;
+  if (typeof s.historyCollapsed === 'boolean') out.historyCollapsed = s.historyCollapsed;
   if (s.sorts && typeof s.sorts === 'object' && !Array.isArray(s.sorts)) {
     const sorts = {};
     Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });

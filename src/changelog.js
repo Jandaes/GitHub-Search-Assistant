@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.44.0',
+    date: '2026-12-14',
+    highlights: [
+      '配置导入/导出补齐「快速栏收起」状态：换设备/重装后快速栏的收起状态也能还原，导入时立即生效。',
+    ],
+  },
+  {
     version: '1.43.0',
     date: '2026-12-14',
     highlights: [

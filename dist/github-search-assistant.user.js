@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.43.0
+// @version      1.44.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.43.0";
+const APP_VERSION = "1.44.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2540,6 +2540,7 @@ function sanitizeSettings(s) {
     out.launcherPos = { x: Number(s.launcherPos.x), y: Number(s.launcherPos.y) };
   }
   if (typeof s.launcherHidden === 'boolean') out.launcherHidden = s.launcherHidden;
+  if (typeof s.historyCollapsed === 'boolean') out.historyCollapsed = s.historyCollapsed;
   if (s.sorts && typeof s.sorts === 'object' && !Array.isArray(s.sorts)) {
     const sorts = {};
     Object.keys(s.sorts).forEach((k) => { if (typeof s.sorts[k] === 'string') sorts[k] = s.sorts[k]; });
@@ -2815,6 +2816,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.44.0',
+    date: '2026-12-14',
+    highlights: [
+      '配置导入/导出补齐「快速栏收起」状态：换设备/重装后快速栏的收起状态也能还原，导入时立即生效。',
+    ],
+  },
   {
     version: '1.43.0',
     date: '2026-12-14',
@@ -5311,6 +5319,7 @@ function mountAssistant(options) {
       const lastType = window.localStorage.getItem('ghsa:lastType');
       if (lastType) s.lastType = lastType;
       if (window.localStorage.getItem('ghsa:launcherHidden') === '1') s.launcherHidden = true;
+      if (window.localStorage.getItem('ghsa:historyCollapsed') === '1') s.historyCollapsed = true;
       const pos = window.localStorage.getItem('ghsa:launcherPos');
       if (pos) s.launcherPos = JSON.parse(pos);
       const sorts = {};
@@ -5348,6 +5357,10 @@ function mountAssistant(options) {
       }
       if (typeof settings.launcherHidden === 'boolean') {
         setLauncherHidden(settings.launcherHidden);
+      }
+      if (typeof settings.historyCollapsed === 'boolean') {
+        if (settings.historyCollapsed) window.localStorage.setItem('ghsa:historyCollapsed', '1');
+        else window.localStorage.removeItem('ghsa:historyCollapsed');
       }
       if (settings.sorts && typeof settings.sorts === 'object') {
         Object.keys(settings.sorts).forEach((k) => {
