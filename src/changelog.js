@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.43.0',
+    date: '2026-12-14',
+    highlights: [
+      '历史/预设快速栏支持收起：点「收起」折叠成一个小按钮，再点「快速栏」展开；收起状态会记住，历史较多时更省空间。',
+    ],
+  },
+  {
     version: '1.42.2',
     date: '2026-12-14',
     highlights: [

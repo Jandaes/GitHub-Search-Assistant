@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.42.2
+// @version      1.43.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.42.2";
+const APP_VERSION = "1.43.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -556,6 +556,13 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-collapse {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 10.5px; padding: 2px 7px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+  color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-hist-collapse:hover { border-color: var(--accent); color: var(--accent); }
+
 .ghsa-hist-search {
   flex: 0 1 120px; min-width: 90px; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;
@@ -2808,6 +2815,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.43.0',
+    date: '2026-12-14',
+    highlights: [
+      '历史/预设快速栏支持收起：点「收起」折叠成一个小按钮，再点「快速栏」展开；收起状态会记住，历史较多时更省空间。',
+    ],
+  },
   {
     version: '1.42.2',
     date: '2026-12-14',
@@ -5108,6 +5122,17 @@ function mountAssistant(options) {
     const hadHistFocus = !!(shadow.activeElement && shadow.activeElement.classList
       && shadow.activeElement.classList.contains('ghsa-hist-search'));
     historyEl.innerHTML = '';
+    let collapsed = false;
+    try { collapsed = window.localStorage.getItem('ghsa:historyCollapsed') === '1'; } catch (e) { /* ignore */ }
+    if (collapsed && (presets.length || items.length) && !presetEditing) {
+      historyEl.style.display = 'flex';
+      const expand = h('button', {
+        class: 'ghsa-hist-collapse', type: 'button', title: '展开快速栏', text: '快速栏 ▸',
+        onclick: () => { try { window.localStorage.removeItem('ghsa:historyCollapsed'); } catch (e) {} renderHistory(); },
+      });
+      historyEl.appendChild(expand);
+      return;
+    }
     if (!presets.length && !items.length && !presetEditing) {
       // First-run / empty state: offer a few clickable examples instead of a blank bar.
       historyEl.style.display = 'flex';
@@ -5128,6 +5153,12 @@ function mountAssistant(options) {
     }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
+    if (presets.length || items.length) {
+      historyEl.appendChild(h('button', {
+        class: 'ghsa-hist-collapse', type: 'button', title: '收起快速栏', text: '收起',
+        onclick: () => { try { window.localStorage.setItem('ghsa:historyCollapsed', '1'); } catch (e) {} renderHistory(); },
+      }));
+    }
 
     const types = [];
     items.forEach((it) => { if (types.indexOf(it.type) === -1) types.push(it.type); });

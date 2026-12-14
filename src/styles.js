@@ -523,6 +523,13 @@ select.ghsa-connector { appearance: none; }
 }
 .ghsa-hist-star:hover { color: #d4a72c; }
 .ghsa-hist-del:hover { color: var(--danger); }
+.ghsa-hist-collapse {
+  flex: 0 0 auto; font-family: var(--sans); font-size: 10.5px; padding: 2px 7px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+  color: var(--fg-muted); cursor: pointer;
+}
+.ghsa-hist-collapse:hover { border-color: var(--accent); color: var(--accent); }
+
 .ghsa-hist-search {
   flex: 0 1 120px; min-width: 90px; font-family: var(--sans); font-size: 11px; padding: 3px 6px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); outline: none;

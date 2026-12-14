@@ -1513,3 +1513,29 @@ test('body keeps its scroll position when rules re-render', () => {
   group.querySelector('.ghsa-group-head').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(bodyEl.scrollTop, 180, 'scroll preserved after re-render');
 });
+
+test('quick bar can be collapsed and restored', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.localStorage.setItem('ghsa:history', JSON.stringify([
+    { key: 'repositories|cats|', type: 'repositories', query: 'cats', sort: '', ts: Date.now(), pinned: false },
+  ]));
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const collapse = [...shadow.querySelectorAll('.ghsa-hist-collapse')].find((b) => b.textContent === '收起');
+  assert.ok(collapse, 'collapse button shown');
+  collapse.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(window.localStorage.getItem('ghsa:historyCollapsed'), '1');
+  assert.equal(shadow.querySelector('.ghsa-hist-chip'), null, 'chips hidden');
+
+  const dom2 = makeDom();
+  dom2.window.localStorage.setItem('ghsa:history', window.localStorage.getItem('ghsa:history'));
+  dom2.window.localStorage.setItem('ghsa:historyCollapsed', '1');
+  dom2.window.eval(code);
+  const shadow2 = openViaHeader(dom2.window);
+  const expand = [...shadow2.querySelectorAll('.ghsa-hist-collapse')].find((b) => /快速栏/.test(b.textContent));
+  assert.ok(expand, 'collapsed state restored');
+  expand.dispatchEvent(new dom2.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.ok(shadow2.querySelector('.ghsa-hist-chip'), 'chips restored');
+  assert.equal(dom2.window.localStorage.getItem('ghsa:historyCollapsed'), null);
+});

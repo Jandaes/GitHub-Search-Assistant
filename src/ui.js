@@ -1904,6 +1904,17 @@ export function mountAssistant(options) {
     const hadHistFocus = !!(shadow.activeElement && shadow.activeElement.classList
       && shadow.activeElement.classList.contains('ghsa-hist-search'));
     historyEl.innerHTML = '';
+    let collapsed = false;
+    try { collapsed = window.localStorage.getItem('ghsa:historyCollapsed') === '1'; } catch (e) { /* ignore */ }
+    if (collapsed && (presets.length || items.length) && !presetEditing) {
+      historyEl.style.display = 'flex';
+      const expand = h('button', {
+        class: 'ghsa-hist-collapse', type: 'button', title: '展开快速栏', text: '快速栏 ▸',
+        onclick: () => { try { window.localStorage.removeItem('ghsa:historyCollapsed'); } catch (e) {} renderHistory(); },
+      });
+      historyEl.appendChild(expand);
+      return;
+    }
     if (!presets.length && !items.length && !presetEditing) {
       // First-run / empty state: offer a few clickable examples instead of a blank bar.
       historyEl.style.display = 'flex';
@@ -1924,6 +1935,12 @@ export function mountAssistant(options) {
     }
     historyEl.style.display = 'flex';
     historyEl.appendChild(h('span', { class: 'ghsa-hist-title', text: '快速' }));
+    if (presets.length || items.length) {
+      historyEl.appendChild(h('button', {
+        class: 'ghsa-hist-collapse', type: 'button', title: '收起快速栏', text: '收起',
+        onclick: () => { try { window.localStorage.setItem('ghsa:historyCollapsed', '1'); } catch (e) {} renderHistory(); },
+      }));
+    }
 
     const types = [];
     items.forEach((it) => { if (types.indexOf(it.type) === -1) types.push(it.type); });
