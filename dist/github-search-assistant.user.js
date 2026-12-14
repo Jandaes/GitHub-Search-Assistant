@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.42.0
+// @version      1.42.1
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.42.0";
+const APP_VERSION = "1.42.1";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2809,6 +2809,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.42.1',
+    date: '2026-12-14',
+    highlights: [
+      '修复：勾选规则、切换筛选等操作重渲染面板时，滚动位置不再跳回顶部。',
+    ],
+  },
+  {
     version: '1.42.0',
     date: '2026-12-14',
     highlights: [
@@ -4132,6 +4139,13 @@ function mountAssistant(options) {
   }
 
   function renderBody() {
+    if (!bodyEl) return;
+    const prevScroll = bodyEl.scrollTop;
+    try { renderBodyInner(); }
+    finally { try { bodyEl.scrollTop = prevScroll; } catch (e) { /* ignore */ } }
+  }
+
+  function renderBodyInner() {
     if (!bodyEl) return;
     bodyEl.innerHTML = '';
     const t = typeDef();

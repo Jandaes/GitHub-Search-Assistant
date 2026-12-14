@@ -1497,3 +1497,16 @@ test('header subtitle and tab tooltip follow the selected type', () => {
   repoTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(shadow.querySelector('.ghsa-subtitle').textContent, repoTab.getAttribute('title'));
 });
+
+test('body keeps its scroll position when rules re-render', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const bodyEl = shadow.querySelector('.ghsa-body');
+  bodyEl.scrollTop = 180;
+  const group = [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf('数据指标') !== -1);
+  group.querySelector('.ghsa-group-head').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(bodyEl.scrollTop, 180, 'scroll preserved after re-render');
+});

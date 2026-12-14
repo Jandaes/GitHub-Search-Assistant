@@ -943,6 +943,13 @@ export function mountAssistant(options) {
 
   function renderBody() {
     if (!bodyEl) return;
+    const prevScroll = bodyEl.scrollTop;
+    try { renderBodyInner(); }
+    finally { try { bodyEl.scrollTop = prevScroll; } catch (e) { /* ignore */ } }
+  }
+
+  function renderBodyInner() {
+    if (!bodyEl) return;
     bodyEl.innerHTML = '';
     const t = typeDef();
     if (!t) return;

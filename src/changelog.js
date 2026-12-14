@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.42.1',
+    date: '2026-12-14',
+    highlights: [
+      '修复：勾选规则、切换筛选等操作重渲染面板时，滚动位置不再跳回顶部。',
+    ],
+  },
+  {
     version: '1.42.0',
     date: '2026-12-14',
     highlights: [
