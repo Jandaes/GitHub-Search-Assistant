@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.42.2',
+    date: '2026-12-14',
+    highlights: [
+      '修复：导入配置后，分组展开状态与排序方向现在会立即应用到当前面板（此前仅写入本地存储，需刷新才生效）。',
+    ],
+  },
+  {
     version: '1.42.1',
     date: '2026-12-14',
     highlights: [

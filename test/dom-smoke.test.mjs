@@ -1359,7 +1359,7 @@ test('importing settings applies sort order and group state', () => {
   const dom = makeDom();
   const { window } = dom;
   window.eval(code);
-  openViaHeader(window);
+  const shadow = openViaHeader(window);
   const res = window.__GHSA__.importConfigText(JSON.stringify({
     app: 'github-search-assistant',
     history: [],
@@ -1372,6 +1372,9 @@ test('importing settings applies sort order and group state', () => {
   assert.equal(res.ok, true);
   assert.equal(window.localStorage.getItem('ghsa:sortOrder:repositories'), 'asc');
   assert.deepEqual(JSON.parse(window.localStorage.getItem('ghsa:groups:repositories')), { metrics: true });
+  const group = [...shadow.querySelectorAll('.ghsa-group')]
+    .find((g) => g.querySelector('.ghsa-group-title').textContent.indexOf('数据指标') !== -1);
+  assert.ok(group.classList.contains('open'), 'imported group state applies immediately');
 });
 
 test('reset can be undone', () => {

@@ -2125,6 +2125,8 @@ export function mountAssistant(options) {
         Object.keys(settings.sortOrders).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && (settings.sortOrders[k] === 'asc' || settings.sortOrders[k] === 'desc')) {
             window.localStorage.setItem('ghsa:sortOrder:' + k, settings.sortOrders[k]);
+            const st = states.get(k);
+            if (st) st.sortOrder = settings.sortOrders[k];
           }
         });
       }
@@ -2132,6 +2134,8 @@ export function mountAssistant(options) {
         Object.keys(settings.groups).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && settings.groups[k] && typeof settings.groups[k] === 'object') {
             window.localStorage.setItem('ghsa:groups:' + k, JSON.stringify(settings.groups[k]));
+            const st = states.get(k);
+            if (st) st._open = JSON.parse(JSON.stringify(settings.groups[k]));
           }
         });
       }
@@ -2180,6 +2184,7 @@ export function mountAssistant(options) {
     if (presetStore) presetStore.importEntries(res.presets);
     applySettings(res.settings);
     renderHistory();
+    renderBody();
     updatePreview();
     flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
     return res;

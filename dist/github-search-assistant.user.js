@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.42.1
+// @version      1.42.2
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.42.1";
+const APP_VERSION = "1.42.2";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2809,6 +2809,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.42.2',
+    date: '2026-12-14',
+    highlights: [
+      '修复：导入配置后，分组展开状态与排序方向现在会立即应用到当前面板（此前仅写入本地存储，需刷新才生效）。',
+    ],
+  },
+  {
     version: '1.42.1',
     date: '2026-12-14',
     highlights: [
@@ -5322,6 +5329,8 @@ function mountAssistant(options) {
         Object.keys(settings.sortOrders).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && (settings.sortOrders[k] === 'asc' || settings.sortOrders[k] === 'desc')) {
             window.localStorage.setItem('ghsa:sortOrder:' + k, settings.sortOrders[k]);
+            const st = states.get(k);
+            if (st) st.sortOrder = settings.sortOrders[k];
           }
         });
       }
@@ -5329,6 +5338,8 @@ function mountAssistant(options) {
         Object.keys(settings.groups).forEach((k) => {
           if (SEARCH_TYPE_MAP[k] && settings.groups[k] && typeof settings.groups[k] === 'object') {
             window.localStorage.setItem('ghsa:groups:' + k, JSON.stringify(settings.groups[k]));
+            const st = states.get(k);
+            if (st) st._open = JSON.parse(JSON.stringify(settings.groups[k]));
           }
         });
       }
@@ -5377,6 +5388,7 @@ function mountAssistant(options) {
     if (presetStore) presetStore.importEntries(res.presets);
     applySettings(res.settings);
     renderHistory();
+    renderBody();
     updatePreview();
     flashNote('已导入：历史 ' + res.history.length + ' 条，预设 ' + res.presets.length + ' 个');
     return res;
