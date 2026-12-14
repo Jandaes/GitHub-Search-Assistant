@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.39.0',
+    date: '2026-12-14',
+    highlights: [
+      'Issues / Pull requests 补齐官方限定符：has:status（有状态）、no:status（无状态）、review-involves:（参与审查）、team-review-requested-user:（团队成员待审）。',
+    ],
+  },
+  {
     version: '1.38.0',
     date: '2026-12-14',
     highlights: [

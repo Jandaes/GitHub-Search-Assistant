@@ -11,7 +11,7 @@ test('coverage doc lists every search type', () => {
 });
 
 test('coverage doc is in sync with recent qualifier additions', () => {
-  for (const token of ['`filename:`', '`extension:`', '`user-review-requested:`', '`team-review-requested:`']) {
+  for (const token of ['`filename:`', '`extension:`', '`user-review-requested:`', '`team-review-requested:`', '`review-involves:`', '`team-review-requested-user:`', '`has:status`', '`no:status`']) {
     assert.ok(doc.includes(token), 'coverage.md mentions ' + token);
   }
 });

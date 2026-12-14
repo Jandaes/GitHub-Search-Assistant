@@ -108,6 +108,7 @@ function issueGroups() {
         { key: 'isDraft', label: '草稿 (is:draft)', kind: 'toggle', qualifier: 'is', value: 'draft' },
         { key: 'isArchived', label: '已归档 (is:archived)', kind: 'toggle', qualifier: 'is', value: 'archived' },
         { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+        { key: 'hasStatus', label: '有状态 has:status', kind: 'toggle', qualifier: 'has', value: 'status' },
         {
           key: 'reason', label: '关闭原因 reason:', kind: 'select', qualifier: 'reason',
           options: [
@@ -161,6 +162,7 @@ function issueGroups() {
             { value: 'assignee', label: '无受理人' },
             { value: 'milestone', label: '无里程碑' },
             { value: 'project', label: '无项目' },
+            { value: 'status', label: '无状态' },
           ],
         },
       ],
@@ -395,6 +397,8 @@ export const SEARCH_TYPES = [
         items: [
           { key: 'userReviewRequested', label: '仅个人待审 user-review-requested:', kind: 'text', qualifier: 'user-review-requested', placeholder: '用户名或 @me' },
           { key: 'teamReviewRequested', label: '团队待审 team-review-requested:', kind: 'text', qualifier: 'team-review-requested', placeholder: '团队名' },
+          { key: 'teamReviewRequestedUser', label: '团队成员待审 team-review-requested-user:', kind: 'text', qualifier: 'team-review-requested-user', placeholder: '用户名' },
+          { key: 'reviewInvolves', label: '参与审查 review-involves:', kind: 'text', qualifier: 'review-involves', placeholder: '用户名' },
         ],
       },
     ],

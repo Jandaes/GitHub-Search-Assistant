@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.38.0
+// @version      1.39.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.38.0";
+const APP_VERSION = "1.39.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -780,6 +780,7 @@ function issueGroups() {
         { key: 'isDraft', label: '草稿 (is:draft)', kind: 'toggle', qualifier: 'is', value: 'draft' },
         { key: 'isArchived', label: '已归档 (is:archived)', kind: 'toggle', qualifier: 'is', value: 'archived' },
         { key: 'isLocked', label: '已锁定 (is:locked)', kind: 'toggle', qualifier: 'is', value: 'locked' },
+        { key: 'hasStatus', label: '有状态 has:status', kind: 'toggle', qualifier: 'has', value: 'status' },
         {
           key: 'reason', label: '关闭原因 reason:', kind: 'select', qualifier: 'reason',
           options: [
@@ -833,6 +834,7 @@ function issueGroups() {
             { value: 'assignee', label: '无受理人' },
             { value: 'milestone', label: '无里程碑' },
             { value: 'project', label: '无项目' },
+            { value: 'status', label: '无状态' },
           ],
         },
       ],
@@ -1067,6 +1069,8 @@ const SEARCH_TYPES = [
         items: [
           { key: 'userReviewRequested', label: '仅个人待审 user-review-requested:', kind: 'text', qualifier: 'user-review-requested', placeholder: '用户名或 @me' },
           { key: 'teamReviewRequested', label: '团队待审 team-review-requested:', kind: 'text', qualifier: 'team-review-requested', placeholder: '团队名' },
+          { key: 'teamReviewRequestedUser', label: '团队成员待审 team-review-requested-user:', kind: 'text', qualifier: 'team-review-requested-user', placeholder: '用户名' },
+          { key: 'reviewInvolves', label: '参与审查 review-involves:', kind: 'text', qualifier: 'review-involves', placeholder: '用户名' },
         ],
       },
     ],
@@ -2797,6 +2801,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.39.0',
+    date: '2026-12-14',
+    highlights: [
+      'Issues / Pull requests 补齐官方限定符：has:status（有状态）、no:status（无状态）、review-involves:（参与审查）、team-review-requested-user:（团队成员待审）。',
+    ],
+  },
   {
     version: '1.38.0',
     date: '2026-12-14',

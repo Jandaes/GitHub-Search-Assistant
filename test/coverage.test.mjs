@@ -128,3 +128,14 @@ test('pull requests: review:none is available', () => {
   assert.ok(it.options.some((o) => o.value === 'none'));
   assert.equal(buildItemTerm(it, 'none', {}, true), 'review:none');
 });
+
+test('issues/PR: has:status, no:status, review-involves, team-review-requested-user', () => {
+  assert.ok(has('issues', 'hasStatus'));
+  assert.equal(buildItemTerm(item('issues', 'hasStatus'), true, {}, true), 'has:status');
+  const no = item('issues', 'no');
+  assert.ok(no.options.some((o) => o.value === 'status'));
+  assert.ok(has('pullrequests', 'reviewInvolves'));
+  assert.equal(buildItemTerm(item('pullrequests', 'reviewInvolves'), 'octocat', {}, true), 'review-involves:octocat');
+  assert.ok(has('pullrequests', 'teamReviewRequestedUser'));
+  assert.equal(buildItemTerm(item('pullrequests', 'teamReviewRequestedUser'), 'octocat', {}, true), 'team-review-requested-user:octocat');
+});
