@@ -15,3 +15,12 @@ test('coverage doc is in sync with recent qualifier additions', () => {
     assert.ok(doc.includes(token), 'coverage.md mentions ' + token);
   }
 });
+
+
+test('README shortcut table documents the main shortcuts', async () => {
+  const { readFileSync } = await import('node:fs');
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  for (const token of ['Ctrl/⌘+Shift+K', 'Shift+Enter', 'Ctrl/⌘+Enter', '摘要', '模板', '撤销']) {
+    assert.ok(readme.includes(token), 'README mentions ' + token);
+  }
+});

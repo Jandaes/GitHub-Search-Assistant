@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.46.1',
+    date: '2026-12-15',
+    highlights: [
+      '文档：README「快捷操作」表补全近期快捷键（Ctrl/⌘+Shift+K、Shift+Enter、中键/新标签、摘要、模板、撤销、Esc 清筛选），并加 README 同步测试。',
+    ],
+  },
+  {
     version: '1.46.0',
     date: '2026-12-15',
     highlights: [
