@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.41.0',
+    date: '2026-12-14',
+    highlights: [
+      '「查看官方语法文档」现在按当前搜索类型直达对应官方文档（仓库 / Issues / 用户 / 提交 / 讨论等），代码搜索仍指向专门的代码搜索语法页。',
+    ],
+  },
+  {
     version: '1.40.0',
     date: '2026-12-14',
     highlights: [

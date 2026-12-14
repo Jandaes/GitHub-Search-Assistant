@@ -136,8 +136,7 @@ test('footer: copy button has a text label and docs link points to official synt
   // 2) docs link is a real hyperlink to the official syntax page
   const link = shadow.querySelector('.ghsa-docs-link');
   assert.ok(link, 'docs link exists');
-  assert.equal(link.getAttribute('href'),
-    'https://docs.github.com/zh/search-github/getting-started-with-searching-on-github/understanding-the-search-syntax');
+  assert.match(link.getAttribute('href'), /^https:\/\/docs\.github\.com\/zh\/search-github\//);
 
   // 3) on the code tab it points to the code-search syntax page
   const codeTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => /代码/.test(t.textContent));
@@ -1468,4 +1467,19 @@ test('visible new-tab button and Shift+Enter open a new tab', () => {
   const ev = new window.KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });
   kw.dispatchEvent(ev);
   assert.match(opened[1] || '', /q=cats/);
+});
+
+test('footer docs link follows the selected search type', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const docs = shadow.querySelector('.ghsa-docs-link');
+  assert.match(docs.getAttribute('href'), /repositories|understanding-the-search-syntax|searching-for-repositories/);
+  const issuesTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'issues');
+  issuesTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-docs-link').getAttribute('href'), /searching-issues-and-pull-requests/);
+  const codeTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'code');
+  codeTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.match(shadow.querySelector('.ghsa-docs-link').getAttribute('href'), /understanding-github-code-search-syntax/);
 });

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.40.0
+// @version      1.41.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.40.0";
+const APP_VERSION = "1.41.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2809,6 +2809,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.41.0',
+    date: '2026-12-14',
+    highlights: [
+      '「查看官方语法文档」现在按当前搜索类型直达对应官方文档（仓库 / Issues / 用户 / 提交 / 讨论等），代码搜索仍指向专门的代码搜索语法页。',
+    ],
+  },
+  {
     version: '1.40.0',
     date: '2026-12-14',
     highlights: [
@@ -3844,7 +3851,10 @@ function mountAssistant(options) {
     });
     // Point the footer doc link at the matching official syntax reference.
     const docsLink = overlayEl.querySelector('.ghsa-docs-link');
-    if (docsLink) docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : SYNTAX_DOC_GENERAL;
+    if (docsLink) {
+      const td = SEARCH_TYPE_MAP[id];
+      docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : ((td && td.docs) || SYNTAX_DOC_GENERAL);
+    }
     if (bodyEl) bodyEl.setAttribute('aria-labelledby', 'ghsa-tab-' + id);
     // Keep the raw editor's visibility in sync with this type's own state.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);

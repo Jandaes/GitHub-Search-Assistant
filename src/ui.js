@@ -668,7 +668,10 @@ export function mountAssistant(options) {
     });
     // Point the footer doc link at the matching official syntax reference.
     const docsLink = overlayEl.querySelector('.ghsa-docs-link');
-    if (docsLink) docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : SYNTAX_DOC_GENERAL;
+    if (docsLink) {
+      const td = SEARCH_TYPE_MAP[id];
+      docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : ((td && td.docs) || SYNTAX_DOC_GENERAL);
+    }
     if (bodyEl) bodyEl.setAttribute('aria-labelledby', 'ghsa-tab-' + id);
     // Keep the raw editor's visibility in sync with this type's own state.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
