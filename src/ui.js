@@ -616,6 +616,15 @@ export function mountAssistant(options) {
       fieldFilter = fieldSearchInput.value.trim().toLowerCase();
       renderBody();
     });
+    fieldSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && String(fieldSearchInput.value || '').trim()) {
+        e.preventDefault();
+        e.stopPropagation();
+        fieldSearchInput.value = '';
+        fieldFilter = '';
+        renderBody();
+      }
+    });
     modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, filterEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
@@ -681,6 +690,7 @@ export function mountAssistant(options) {
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
     syncScopeBar();
     renderBody();
+    if (bodyEl) bodyEl.scrollTop = 0;
     updatePreview();
   }
 
@@ -2245,7 +2255,19 @@ export function mountAssistant(options) {
   // keyboard: Esc to close + focus trap
   function onKeydown(e) {
     if (!openFlag) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Escape') {
+      const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
+      if (target && target.classList && target.classList.contains('ghsa-field-search') && String(target.value || '').trim()) {
+        e.preventDefault();
+        target.value = '';
+        fieldFilter = '';
+        renderBody();
+        return;
+      }
+      e.preventDefault();
+      close();
+      return;
+    }
     if (e.key === 'Tab') {
       const focusables = Array.prototype.slice.call(
         modalEl.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')

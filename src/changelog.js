@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.45.0',
+    date: '2026-12-15',
+    highlights: [
+      '字段筛选框按 Esc 会先清空筛选，不会直接关闭面板；再按一次 Esc 才关闭。',
+      '切换搜索类型时表单回到顶部（同类型内的规则勾选仍保留滚动位置）。',
+    ],
+  },
+  {
     version: '1.44.0',
     date: '2026-12-14',
     highlights: [

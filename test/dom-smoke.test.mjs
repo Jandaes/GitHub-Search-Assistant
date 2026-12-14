@@ -1559,3 +1559,30 @@ test('importing settings applies collapsed quick bar', () => {
   const btn = [...shadow.querySelectorAll('.ghsa-hist-collapse')].find((b) => /快速栏/.test(b.textContent));
   assert.ok(btn, 'collapsed bar shown immediately');
 });
+
+test('Escape clears the field filter before closing the panel', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const filter = shadow.querySelector('.ghsa-field-search');
+  filter.focus();
+  filter.value = 'stars';
+  filter.dispatchEvent(new window.Event('input', { bubbles: true }));
+  filter.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal(window.__GHSA__.isOpen(), true, 'panel stays open');
+  assert.equal(shadow.querySelector('.ghsa-field-search').value, '');
+  assert.ok(shadow.querySelectorAll('.ghsa-field').length > 1, 'filter cleared');
+});
+
+test('switching search type scrolls the form back to the top', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const body = shadow.querySelector('.ghsa-body');
+  body.scrollTop = 200;
+  const usersTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'users');
+  usersTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(body.scrollTop, 0);
+});

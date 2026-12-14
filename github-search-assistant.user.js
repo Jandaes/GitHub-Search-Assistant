@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.44.0
+// @version      1.45.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.44.0";
+const APP_VERSION = "1.45.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2817,6 +2817,14 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.45.0',
+    date: '2026-12-15',
+    highlights: [
+      '字段筛选框按 Esc 会先清空筛选，不会直接关闭面板；再按一次 Esc 才关闭。',
+      '切换搜索类型时表单回到顶部（同类型内的规则勾选仍保留滚动位置）。',
+    ],
+  },
+  {
     version: '1.44.0',
     date: '2026-12-14',
     highlights: [
@@ -3842,6 +3850,15 @@ function mountAssistant(options) {
       fieldFilter = fieldSearchInput.value.trim().toLowerCase();
       renderBody();
     });
+    fieldSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && String(fieldSearchInput.value || '').trim()) {
+        e.preventDefault();
+        e.stopPropagation();
+        fieldSearchInput.value = '';
+        fieldFilter = '';
+        renderBody();
+      }
+    });
     modalEl = h('div', { class: 'ghsa-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'GitHub 高级搜索' }, [header, buildTabs(), historyEl, scopeEl, conflictEl, filterEl, bodyEl, footer]);
 
     // CRITICAL: keep keystrokes that happen inside the panel from leaking to
@@ -3907,6 +3924,7 @@ function mountAssistant(options) {
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
     syncScopeBar();
     renderBody();
+    if (bodyEl) bodyEl.scrollTop = 0;
     updatePreview();
   }
 
@@ -5471,7 +5489,19 @@ function mountAssistant(options) {
   // keyboard: Esc to close + focus trap
   function onKeydown(e) {
     if (!openFlag) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Escape') {
+      const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
+      if (target && target.classList && target.classList.contains('ghsa-field-search') && String(target.value || '').trim()) {
+        e.preventDefault();
+        target.value = '';
+        fieldFilter = '';
+        renderBody();
+        return;
+      }
+      e.preventDefault();
+      close();
+      return;
+    }
     if (e.key === 'Tab') {
       const focusables = Array.prototype.slice.call(
         modalEl.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
