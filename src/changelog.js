@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.42.0',
+    date: '2026-12-14',
+    highlights: [
+      '顶栏副标题随当前搜索类型显示该类型的官方提示（如代码搜索需登录、仓库搜索范围等）；类型标签也加上同样的悬浮说明。',
+    ],
+  },
+  {
     version: '1.41.0',
     date: '2026-12-14',
     highlights: [

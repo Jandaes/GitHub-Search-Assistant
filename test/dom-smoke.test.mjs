@@ -1483,3 +1483,17 @@ test('footer docs link follows the selected search type', () => {
   codeTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.match(shadow.querySelector('.ghsa-docs-link').getAttribute('href'), /understanding-github-code-search-syntax/);
 });
+
+test('header subtitle and tab tooltip follow the selected type', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const codeTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'code');
+  assert.ok(codeTab.getAttribute('title'), 'tab tooltip present');
+  codeTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-subtitle').textContent, codeTab.getAttribute('title'));
+  const repoTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'repositories');
+  repoTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-subtitle').textContent, repoTab.getAttribute('title'));
+});

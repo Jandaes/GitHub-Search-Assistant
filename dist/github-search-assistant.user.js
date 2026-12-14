@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.41.0
+// @version      1.42.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.41.0";
+const APP_VERSION = "1.42.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2809,6 +2809,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.42.0',
+    date: '2026-12-14',
+    highlights: [
+      '顶栏副标题随当前搜索类型显示该类型的官方提示（如代码搜索需登录、仓库搜索范围等）；类型标签也加上同样的悬浮说明。',
+    ],
+  },
+  {
     version: '1.41.0',
     date: '2026-12-14',
     highlights: [
@@ -3239,6 +3246,8 @@ const TEMPLATES = [
   { group: '提交', label: '我最近的提交', type: 'commits', query: 'author:@me' },
 ];
 
+const DEFAULT_SUBTITLE = '选择规则、输入关键词，即可组合出 GitHub 搜索语句';
+
 const PROJECT_URL = 'https://github.com/Jandaes/GitHub-Search-Assistant';
 const GREASYFORK_URL = 'https://greasyfork.org/zh-CN/scripts/607419';
 
@@ -3326,6 +3335,7 @@ function mountAssistant(options) {
   let acToken = null;
   let filterEl = null;
   let queryLenEl = null;
+  let subtitleEl = null;
   let fieldFilter = '';
   let onlyActive = false;
   let historyQuery = '';
@@ -3641,7 +3651,7 @@ function mountAssistant(options) {
       h('div', { class: 'ghsa-logo', html: ICONS.github }),
       h('div', { class: 'ghsa-heading' }, [
         h('h2', { class: 'ghsa-title', text: 'GitHub 高级搜索' }),
-        h('p', { class: 'ghsa-subtitle', text: '选择规则、输入关键词，即可组合出 GitHub 搜索语句' }),
+        (subtitleEl = h('p', { class: 'ghsa-subtitle', text: DEFAULT_SUBTITLE })),
       ]),
       closeBtn,
     ]);
@@ -3816,7 +3826,7 @@ function mountAssistant(options) {
   function buildTabs() {
     const bar = h('div', { class: 'ghsa-tabs', role: 'tablist', 'aria-label': '搜索类型' });
     SEARCH_TYPES.forEach((t) => {
-      const btn = h('button', { class: 'ghsa-tab', role: 'tab', id: 'ghsa-tab-' + t.id, 'data-type': t.id, 'aria-controls': 'ghsa-panel', 'aria-selected': 'false', tabindex: '-1' }, [svg(t.icon), t.label]);
+      const btn = h('button', { class: 'ghsa-tab', role: 'tab', id: 'ghsa-tab-' + t.id, 'data-type': t.id, 'aria-controls': 'ghsa-panel', 'aria-selected': 'false', tabindex: '-1', title: t.hint || t.label }, [svg(t.icon), t.label]);
       btn.addEventListener('click', () => setType(t.id));
       bar.appendChild(btn);
     });
@@ -3851,10 +3861,11 @@ function mountAssistant(options) {
     });
     // Point the footer doc link at the matching official syntax reference.
     const docsLink = overlayEl.querySelector('.ghsa-docs-link');
+    const td = SEARCH_TYPE_MAP[id];
     if (docsLink) {
-      const td = SEARCH_TYPE_MAP[id];
       docsLink.href = id === 'code' ? SYNTAX_DOC_CODE : ((td && td.docs) || SYNTAX_DOC_GENERAL);
     }
+    if (subtitleEl) subtitleEl.textContent = (td && td.hint) || DEFAULT_SUBTITLE;
     if (bodyEl) bodyEl.setAttribute('aria-labelledby', 'ghsa-tab-' + id);
     // Keep the raw editor's visibility in sync with this type's own state.
     if (rawWrapEl) rawWrapEl.classList.toggle('show', !!state().rawOpen);
