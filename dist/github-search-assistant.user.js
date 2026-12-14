@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.45.1
+// @version      1.46.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.45.1";
+const APP_VERSION = "1.46.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2817,6 +2817,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.46.0',
+    date: '2026-12-15',
+    highlights: [
+      '「字段筛选」现在也匹配分组标题与说明：输入「时间」「标签」「许可」等词即可筛出对应分组下的全部字段。',
+    ],
+  },
+  {
     version: '1.45.1',
     date: '2026-12-15',
     highlights: [
@@ -4198,10 +4205,11 @@ function mountAssistant(options) {
     return null;
   }
 
-  function itemMatches(it, q) {
+  function itemMatches(it, q, group) {
     if (!q) return true;
-    const hay = ((it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '')).toLowerCase();
-    return hay.indexOf(q) !== -1;
+    let hay = (it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '');
+    if (group) hay += ' ' + (group.title || '') + ' ' + (group.desc || '');
+    return hay.toLowerCase().indexOf(q) !== -1;
   }
 
   function renderBody() {
@@ -4236,7 +4244,7 @@ function mountAssistant(options) {
 
     let groups = fieldFilter
       ? t.groups
-        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter)) }))
+        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter, g)) }))
         .filter((g) => g.items.length)
       : t.groups;
     if (onlyActive) {

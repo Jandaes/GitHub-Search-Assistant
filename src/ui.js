@@ -957,10 +957,11 @@ export function mountAssistant(options) {
     return null;
   }
 
-  function itemMatches(it, q) {
+  function itemMatches(it, q, group) {
     if (!q) return true;
-    const hay = ((it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '')).toLowerCase();
-    return hay.indexOf(q) !== -1;
+    let hay = (it.label || '') + ' ' + (it.qualifier || '') + ' ' + (it.placeholder || '');
+    if (group) hay += ' ' + (group.title || '') + ' ' + (group.desc || '');
+    return hay.toLowerCase().indexOf(q) !== -1;
   }
 
   function renderBody() {
@@ -995,7 +996,7 @@ export function mountAssistant(options) {
 
     let groups = fieldFilter
       ? t.groups
-        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter)) }))
+        .map((g) => Object.assign({}, g, { items: (g.items || []).filter((it) => itemMatches(it, fieldFilter, g)) }))
         .filter((g) => g.items.length)
       : t.groups;
     if (onlyActive) {

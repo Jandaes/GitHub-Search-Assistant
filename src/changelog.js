@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.46.0',
+    date: '2026-12-15',
+    highlights: [
+      '「字段筛选」现在也匹配分组标题与说明：输入「时间」「标签」「许可」等词即可筛出对应分组下的全部字段。',
+    ],
+  },
+  {
     version: '1.45.1',
     date: '2026-12-15',
     highlights: [

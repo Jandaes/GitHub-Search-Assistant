@@ -1604,3 +1604,16 @@ test('switching type clears the field filter and only-active view', () => {
   assert.equal(shadow.querySelector('.ghsa-filter-toggle').classList.contains('on'), false);
   assert.ok(shadow.querySelectorAll('.ghsa-field').length > 10, 'new type shows its fields');
 });
+
+test('field filter also matches group titles', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const filter = shadow.querySelector('.ghsa-field-search');
+  filter.value = '时间';
+  filter.dispatchEvent(new window.Event('input', { bubbles: true }));
+  const texts = [...shadow.querySelectorAll('.ghsa-field')].map((f) => f.textContent).join(' ');
+  assert.match(texts, /created:/);
+  assert.ok(shadow.querySelectorAll('.ghsa-field').length > 0);
+});
