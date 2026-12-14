@@ -670,7 +670,19 @@ export function mountAssistant(options) {
 
   function setType(id) {
     if (!SEARCH_TYPE_MAP[id]) return;
+    const prevId = activeTypeId;
     activeTypeId = id;
+    if (prevId !== id) {
+      // Type-specific view state should not leak into another type's form.
+      fieldFilter = '';
+      onlyActive = false;
+      if (filterEl) {
+        const fi = filterEl.querySelector('.ghsa-field-search');
+        if (fi) fi.value = '';
+        const oa = filterEl.querySelector('.ghsa-filter-toggle');
+        if (oa) { oa.classList.remove('on'); oa.setAttribute('aria-pressed', 'false'); }
+      }
+    }
     try { window.localStorage.setItem('ghsa:lastType', id); } catch (e) { /* ignore */ }
     overlayEl.querySelectorAll('.ghsa-tab').forEach((b) => {
       const on = b.getAttribute('data-type') === id;

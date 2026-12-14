@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.45.1',
+    date: '2026-12-15',
+    highlights: [
+      '修复：切换搜索类型时清空「字段筛选」与「只看已选」视图，避免上一类型的筛选把新类型筛成「没有匹配的规则」。',
+    ],
+  },
+  {
     version: '1.45.0',
     date: '2026-12-15',
     highlights: [

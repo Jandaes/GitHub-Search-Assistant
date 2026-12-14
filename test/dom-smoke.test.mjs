@@ -1586,3 +1586,21 @@ test('switching search type scrolls the form back to the top', () => {
   usersTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(body.scrollTop, 0);
 });
+
+test('switching type clears the field filter and only-active view', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  const shadow = openViaHeader(window);
+  const filter = shadow.querySelector('.ghsa-field-search');
+  filter.value = 'stars';
+  filter.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.ok(shadow.querySelectorAll('.ghsa-field').length < 30, 'filter applied');
+  const toggle = shadow.querySelector('.ghsa-filter-toggle');
+  toggle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const usersTab = [...shadow.querySelectorAll('.ghsa-tab')].find((t) => t.getAttribute('data-type') === 'users');
+  usersTab.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(shadow.querySelector('.ghsa-field-search').value, '');
+  assert.equal(shadow.querySelector('.ghsa-filter-toggle').classList.contains('on'), false);
+  assert.ok(shadow.querySelectorAll('.ghsa-field').length > 10, 'new type shows its fields');
+});
