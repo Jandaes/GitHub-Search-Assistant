@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.47.0',
+    date: '2026-12-15',
+    highlights: [
+      '面板内按 ?（非输入状态）即可打开快捷键帮助弹层，不用去底部找链接；帮助里也补上了这条。',
+    ],
+  },
+  {
     version: '1.46.1',
     date: '2026-12-15',
     highlights: [

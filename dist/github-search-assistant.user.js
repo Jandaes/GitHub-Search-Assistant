@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.46.1
+// @version      1.47.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.46.1";
+const APP_VERSION = "1.47.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2817,6 +2817,13 @@ function collectQualifiers(types) {
 
 const CHANGELOG = [
   {
+    version: '1.47.0',
+    date: '2026-12-15',
+    highlights: [
+      '面板内按 ?（非输入状态）即可打开快捷键帮助弹层，不用去底部找链接；帮助里也补上了这条。',
+    ],
+  },
+  {
     version: '1.46.1',
     date: '2026-12-15',
     highlights: [
@@ -5017,6 +5024,7 @@ function mountAssistant(options) {
       { keys: 'Esc', text: '关闭面板或弹窗' },
       { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果（Shift+Enter 也可）' },
       { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
+      { keys: '?', text: '在面板内打开本快捷键帮助（非输入状态）' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },
       { keys: 'Tab / Shift+Tab', text: '在面板内移动焦点' },
@@ -5523,6 +5531,10 @@ function mountAssistant(options) {
   // keyboard: Esc to close + focus trap
   function onKeydown(e) {
     if (!openFlag) return;
+    const pathEl = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
+    const tag = pathEl && pathEl.tagName;
+    const editableTarget = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(pathEl && pathEl.isContentEditable);
+    if (e.key === '?' && !editableTarget) { e.preventDefault(); openHelp(); return; }
     if (e.key === 'Escape') {
       const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
       if (target && target.classList && target.classList.contains('ghsa-field-search') && String(target.value || '').trim()) {

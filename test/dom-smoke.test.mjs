@@ -1617,3 +1617,14 @@ test('field filter also matches group titles', () => {
   assert.match(texts, /created:/);
   assert.ok(shadow.querySelectorAll('.ghsa-field').length > 0);
 });
+
+test('pressing ? inside the panel opens the shortcuts help', () => {
+  const dom = makeDom();
+  const { window } = dom;
+  window.eval(code);
+  openViaHeader(window);
+  window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true }));
+  const dialogs = [...window.document.querySelector('#ghsa-host').shadowRoot.querySelectorAll('.ghsa-cl-modal')];
+  assert.ok(dialogs.length > 0, 'help dialog opened');
+  assert.match(dialogs[dialogs.length - 1].textContent, /快捷键/);
+});

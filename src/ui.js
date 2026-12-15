@@ -1762,6 +1762,7 @@ export function mountAssistant(options) {
       { keys: 'Esc', text: '关闭面板或弹窗' },
       { keys: 'Ctrl/⌘ + Enter', text: '在新标签打开搜索结果（Shift+Enter 也可）' },
       { keys: 'Ctrl/⌘ + Shift + K', text: '在任意页面打开面板' },
+      { keys: '?', text: '在面板内打开本快捷键帮助（非输入状态）' },
       { keys: '← / →', text: '在类型标签上切换搜索类型' },
       { keys: 'Home / End', text: '跳到第一个 / 最后一个搜索类型' },
       { keys: 'Tab / Shift+Tab', text: '在面板内移动焦点' },
@@ -2268,6 +2269,10 @@ export function mountAssistant(options) {
   // keyboard: Esc to close + focus trap
   function onKeydown(e) {
     if (!openFlag) return;
+    const pathEl = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
+    const tag = pathEl && pathEl.tagName;
+    const editableTarget = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(pathEl && pathEl.isContentEditable);
+    if (e.key === '?' && !editableTarget) { e.preventDefault(); openHelp(); return; }
     if (e.key === 'Escape') {
       const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target);
       if (target && target.classList && target.classList.contains('ghsa-field-search') && String(target.value || '').trim()) {
