@@ -4,6 +4,11 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.47.1 — 2026-12-15
+
+- **修复 CI**：GitHub Actions 的 Node 从 20 升到 22（`check-latest: true`）。`jsdom@31` 要求 Node `^22.22.2 || ^24.15.0 || >=26`，Node 20 会在加载 jsdom 时因 undici/zstd 缺失而报 `Cannot read properties of undefined (reading 'bind')`，导致 `npm test` 一直失败、Release 被跳过。
+- **环境约束**：`package.json` 新增 `engines.node >=22.22.2`，`.npmrc` 启用 `engine-strict=true`；README 开发章节注明 Node 版本要求。
+
 ## v1.47.0 — 2026-12-15
 
 - **`?` 快捷键**：面板打开且焦点不在输入框时，按 `?` 直接打开快捷键帮助弹层。

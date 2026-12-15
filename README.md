@@ -214,6 +214,9 @@ git tag v$(node -p "require('./package.json').version") && git push origin main 
 
 ## 🛠️ 开发
 
+> 开发/测试需要 **Node.js ≥ 22.22.2**（`jsdom@31` 的要求；Node 20 会在测试加载阶段因 undici/zstd 缺失而失败）。
+
+
 源码是模块化的 ESM，`build.mjs` 会把它们拼接成单个油猴脚本（剥离 `import`/`export`）：
 
 ```

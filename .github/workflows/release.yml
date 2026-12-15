@@ -19,7 +19,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # jsdom 31 requires Node ^22.22.2 || ^24.15.0 || >=26 (undici zstd).
+          node-version: '22'
+          check-latest: true
 
       - name: Install deps
         run: npm install --no-audit --no-fund

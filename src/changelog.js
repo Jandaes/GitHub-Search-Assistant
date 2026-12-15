@@ -5,6 +5,14 @@
 
 export const CHANGELOG = [
   {
+    version: '1.47.1',
+    date: '2026-12-15',
+    highlights: [
+      '修复发布流水线：GitHub Actions 改用 Node 22（jsdom 31 要求 ≥22.22.2），此前固定 Node 20 导致 npm test 在加载 jsdom 时崩溃、Release 一直失败。',
+      'package.json 增加 engines 约束并启用 engine-strict，README 补充开发环境 Node 版本要求。',
+    ],
+  },
+  {
     version: '1.47.0',
     date: '2026-12-15',
     highlights: [

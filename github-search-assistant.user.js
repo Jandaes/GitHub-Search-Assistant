@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.47.0
+// @version      1.47.1
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.47.0";
+const APP_VERSION = "1.47.1";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2816,6 +2816,14 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.47.1',
+    date: '2026-12-15',
+    highlights: [
+      '修复发布流水线：GitHub Actions 改用 Node 22（jsdom 31 要求 ≥22.22.2），此前固定 Node 20 导致 npm test 在加载 jsdom 时崩溃、Release 一直失败。',
+      'package.json 增加 engines 约束并启用 engine-strict，README 补充开发环境 Node 版本要求。',
+    ],
+  },
   {
     version: '1.47.0',
     date: '2026-12-15',
