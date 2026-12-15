@@ -19,12 +19,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # jsdom 31 requires Node ^22.22.2 || ^24.15.0 || >=26 (undici zstd).
-          node-version: '22'
-          check-latest: true
+          # Pinned via .nvmrc (Node 22.24.0). jsdom 31 requires ^22.22.2.
+          node-version-file: '.nvmrc'
 
       - name: Install deps
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build userscript
         run: npm run build

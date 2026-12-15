@@ -4,6 +4,11 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.47.2 — 2026-12-15
+
+- **CI 依赖固化**：提交 `package-lock.json`，GitHub Actions 改用 `npm ci`；新增 `.nvmrc`（Node `22.24.0`）并由 `setup-node` 的 `node-version-file` 读取，避免 `npm install` 浮动到不兼容的新依赖或 Node 版本。
+- 若未来依赖再次抬高 Node 要求，`engine-strict` 会在 `npm ci` 阶段给出明确 `EBADENGINE` 错误，而不是测试加载时的晦涩崩溃。
+
 ## v1.47.1 — 2026-12-15
 
 - **修复 CI**：GitHub Actions 的 Node 从 20 升到 22（`check-latest: true`）。`jsdom@31` 要求 Node `^22.22.2 || ^24.15.0 || >=26`，Node 20 会在加载 jsdom 时因 undici/zstd 缺失而报 `Cannot read properties of undefined (reading 'bind')`，导致 `npm test` 一直失败、Release 被跳过。

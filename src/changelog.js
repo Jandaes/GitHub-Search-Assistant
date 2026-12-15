@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.47.2',
+    date: '2026-12-15',
+    highlights: [
+      'CI 稳定性加固：提交 package-lock.json，工作流改用 npm ci 与 .nvmrc（Node 22.24.0 固定），依赖不再随 npm install 漂移；未来 Node 要求变化会在 npm ci 阶段以明确的 engines 错误暴露。',
+    ],
+  },
+  {
     version: '1.47.1',
     date: '2026-12-15',
     highlights: [

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.47.1
+// @version      1.47.2
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.47.1";
+const APP_VERSION = "1.47.2";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2816,6 +2816,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.47.2',
+    date: '2026-12-15',
+    highlights: [
+      'CI 稳定性加固：提交 package-lock.json，工作流改用 npm ci 与 .nvmrc（Node 22.24.0 固定），依赖不再随 npm install 漂移；未来 Node 要求变化会在 npm ci 阶段以明确的 engines 错误暴露。',
+    ],
+  },
   {
     version: '1.47.1',
     date: '2026-12-15',
