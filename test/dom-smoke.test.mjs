@@ -1628,3 +1628,27 @@ test('pressing ? inside the panel opens the shortcuts help', () => {
   assert.ok(dialogs.length > 0, 'help dialog opened');
   assert.match(dialogs[dialogs.length - 1].textContent, /快捷键/);
 });
+
+test('detects user and organization profile scopes from profile meta tags', () => {
+  const userDom = makeDom('https://github.com/octocat');
+  const m1 = userDom.window.document.createElement('meta');
+  m1.setAttribute('property', 'profile:username');
+  m1.setAttribute('content', 'octocat');
+  userDom.window.document.head.appendChild(m1);
+  userDom.window.eval(code);
+  const s1 = openViaHeader(userDom.window);
+  assert.equal(s1.querySelector('.ghsa-scope-value').textContent, 'user:octocat');
+
+  const orgDom = makeDom('https://github.com/vercel');
+  const m2 = orgDom.window.document.createElement('meta');
+  m2.setAttribute('property', 'profile:username');
+  m2.setAttribute('content', 'vercel');
+  orgDom.window.document.head.appendChild(m2);
+  const m3 = orgDom.window.document.createElement('meta');
+  m3.setAttribute('name', 'hovercard-subject-tag');
+  m3.setAttribute('content', 'organization:14985020');
+  orgDom.window.document.head.appendChild(m3);
+  orgDom.window.eval(code);
+  const s2 = openViaHeader(orgDom.window);
+  assert.equal(s2.querySelector('.ghsa-scope-value').textContent, 'org:vercel');
+});

@@ -2,7 +2,7 @@
 // @name         GitHub 搜索助手 · 可视化高级搜索
 // @name:en      GitHub Search Assistant
 // @namespace    https://github.com/Jandaes/GitHub-Search-Assistant
-// @version      1.47.2
+// @version      1.48.0
 // @description  点击 GitHub 官方搜索框弹出可视化面板，按规则(仓库/代码/Issues/PR/用户/提交/话题等)组合 GitHub 搜索语法，只需输入搜索内容即可。
 // @description:en  Visual advanced search builder for GitHub: click the search box to compose GitHub search qualifiers visually.
 // @author       janda
@@ -28,7 +28,7 @@
 
 (function () {
   'use strict';
-const APP_VERSION = "1.47.2";
+const APP_VERSION = "1.48.0";
 
 // ================= src/styles.js =================
 // ===== styles.js =====
@@ -2816,6 +2816,13 @@ function collectQualifiers(types) {
 // build.mjs); this list is only the human-facing notes.
 
 const CHANGELOG = [
+  {
+    version: '1.48.0',
+    date: '2026-12-15',
+    highlights: [
+      '用户 / 组织主页自动识别当前范围：在 github.com/<user> 用户页打开面板自动带入 user:范围，组织主页自动带入 org:范围（通过页面 profile meta 标签确认，避免误判普通页面）。',
+    ],
+  },
   {
     version: '1.47.2',
     date: '2026-12-15',
@@ -5674,6 +5681,21 @@ function mountAssistant(options) {
       }
       if (seg.length >= 2 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.') && !seg[1].includes('.')) {
         return { qualifier: 'repo', value: decodeURIComponent(seg[0]) + '/' + decodeURIComponent(seg[1]) };
+      }
+      // User / organization profile pages: confirm via the profile meta tags so we
+      // never mistake an unrelated single-segment page for a profile.
+      if (seg.length === 1 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.')) {
+        const login = seg[0];
+        const meta = (key, attr) => {
+          const el = document.querySelector('meta[' + attr + '="' + key + '"]');
+          return el ? String(el.getAttribute('content') || '') : '';
+        };
+        const profileUser = meta('profile:username', 'property');
+        if (profileUser && profileUser.toLowerCase() === login.toLowerCase()) {
+          const subject = meta('hovercard-subject-tag', 'name');
+          if (/^organization:/i.test(subject)) return { qualifier: 'org', value: decodeURIComponent(login) };
+          return { qualifier: 'user', value: decodeURIComponent(login) };
+        }
       }
       return null;
     } catch (e) { return null; }

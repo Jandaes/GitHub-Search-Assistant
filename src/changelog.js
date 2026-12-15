@@ -5,6 +5,13 @@
 
 export const CHANGELOG = [
   {
+    version: '1.48.0',
+    date: '2026-12-15',
+    highlights: [
+      '用户 / 组织主页自动识别当前范围：在 github.com/<user> 用户页打开面板自动带入 user:范围，组织主页自动带入 org:范围（通过页面 profile meta 标签确认，避免误判普通页面）。',
+    ],
+  },
+  {
     version: '1.47.2',
     date: '2026-12-15',
     highlights: [

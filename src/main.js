@@ -72,6 +72,21 @@
       if (seg.length >= 2 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.') && !seg[1].includes('.')) {
         return { qualifier: 'repo', value: decodeURIComponent(seg[0]) + '/' + decodeURIComponent(seg[1]) };
       }
+      // User / organization profile pages: confirm via the profile meta tags so we
+      // never mistake an unrelated single-segment page for a profile.
+      if (seg.length === 1 && !RESERVED_FIRST_SEGMENTS[seg[0]] && !seg[0].includes('.')) {
+        const login = seg[0];
+        const meta = (key, attr) => {
+          const el = document.querySelector('meta[' + attr + '="' + key + '"]');
+          return el ? String(el.getAttribute('content') || '') : '';
+        };
+        const profileUser = meta('profile:username', 'property');
+        if (profileUser && profileUser.toLowerCase() === login.toLowerCase()) {
+          const subject = meta('hovercard-subject-tag', 'name');
+          if (/^organization:/i.test(subject)) return { qualifier: 'org', value: decodeURIComponent(login) };
+          return { qualifier: 'user', value: decodeURIComponent(login) };
+        }
+      }
       return null;
     } catch (e) { return null; }
   }

@@ -4,6 +4,10 @@
 
 > 维护约定：每次发版必须同时更新本文件与 `src/changelog.js`（有测试校验两者版本一致）。
 
+## v1.48.0 — 2026-12-15
+
+- **主页范围识别**：在用户主页（`github.com/<login>`）自动带入 `user:<login>` 范围，在组织主页自动带入 `org:<login>` 范围；通过 `profile:username` 与 `hovercard-subject-tag: organization:*` 等页面标记确认，普通单段路径页面不会误判。范围条可一键移除。
+
 ## v1.47.2 — 2026-12-15
 
 - **CI 依赖固化**：提交 `package-lock.json`，GitHub Actions 改用 `npm ci`；新增 `.nvmrc`（Node `22.24.0`）并由 `setup-node` 的 `node-version-file` 读取，避免 `npm install` 浮动到不兼容的新依赖或 Node 版本。
