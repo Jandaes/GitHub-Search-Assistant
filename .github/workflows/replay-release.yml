@@ -1,0 +1,106 @@
+name: replay-release
+
+# One-off backfill for historical tags whose release runs failed under Node 20.
+# Re-running old workflow runs would reuse the old (Node 20) workflow file and fail again,
+# so this replays each tag with the current toolchain (Node 22) and publishes missing releases.
+on:
+  push:
+    tags:
+      - 'replay-*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        tag:
+          - v1.1.1
+          - v1.2.0
+          - v1.3.0
+          - v1.4.0
+          - v1.5.0
+          - v1.6.0
+          - v1.7.0
+          - v1.8.0
+          - v1.9.0
+          - v1.10.0
+          - v1.11.0
+          - v1.12.0
+          - v1.13.0
+          - v1.14.0
+          - v1.15.0
+          - v1.16.0
+          - v1.17.0
+          - v1.18.0
+          - v1.19.0
+          - v1.20.0
+          - v1.21.0
+          - v1.22.0
+          - v1.23.0
+          - v1.24.0
+          - v1.25.0
+          - v1.26.0
+          - v1.27.0
+          - v1.28.0
+          - v1.29.0
+          - v1.30.0
+          - v1.31.0
+          - v1.32.0
+          - v1.33.0
+          - v1.34.0
+          - v1.36.0
+          - v1.37.0
+          - v1.38.0
+          - v1.39.0
+          - v1.40.0
+          - v1.41.0
+          - v1.42.0
+          - v1.42.1
+          - v1.42.2
+          - v1.43.0
+          - v1.44.0
+          - v1.45.0
+          - v1.45.1
+          - v1.46.0
+          - v1.46.1
+          - v1.47.0
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.tag }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+
+      - name: Install deps
+        run: npm install --no-audit --no-fund
+
+      - name: Build userscript
+        run: npm run build
+
+      - name: Syntax check
+        run: node --check github-search-assistant.user.js
+
+      - name: Run tests
+        run: npm test
+
+      - name: Publish missing GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ matrix.tag }}" >/dev/null 2>&1; then
+            echo "release already exists: ${{ matrix.tag }}"
+          else
+            gh release create "${{ matrix.tag }}" github-search-assistant.user.js \
+              --title "${{ matrix.tag }}" --generate-notes
+          fi
